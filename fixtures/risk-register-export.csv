@@ -1,0 +1,38 @@
+issue_id,risk_level,owner,review_date,score,notes,parent_risk_id
+10001,Low,jdoe,15/01/2025,3,Vendor contract review,
+10002,Medium,asmith,20/01/2025,7,Backup restore test,10001
+10003,High,jdoe,01/02/2025,9,,10001
+10004,Critical,asmith,05/02/2025,10,Escalated to CISO,
+10005,Low,jdoe,10/02/2025,2,Annual audit,
+10005,Low,jdoe,10/02/2025,2,Annual audit,
+10006,Medium,bwayne,12/02/2025,5,Supplier risk,
+10007,High,ghost,14/02/2025,8,Key person dependency,
+10008,Medium,jdoe,31/02/2025,4,Office lease,
+10009,Low,asmith,18/02/2025,n/a,Minor,
+10010,Extreme,jdoe,20/02/2025,6,Unknown level,
+10011,High,asmith,22/02/2025,7,Change freeze,10031
+10031,Medium,jdoe,25/02/2025,5,Orphan row,
+10040,Low,jdoe,26/02/2025,1,Deleted issue,
+20001,High,jdoe,27/02/2025,6,Ops risk,
+10012,Medium,jdoe,01/03/2025,5,Data retention,
+10012,High,jdoe,01/03/2025,5,Data retention,
+10013,Critical,jdoe,03/03/2025,9.5,Ransomware exposure,10004
+10014,low,JDOE,04/03/2025,3,Laptop encryption,
+10015,  High ,asmith,05/03/2025,8,Single region hosting,
+10016,Medium,jdoe,06/03/2025,5,"Line one of the plan
+
+Line two of the plan",
+10017,Low,asmith,07/03/2025,2,Printer firmware,
+10018,High,jdoe,08/03/2025,7,Payroll cut-off,10017
+10019,Medium,asmith,09/03/2025,4,Contractor offboarding,
+10020,Low,jdoe,10/03/2025,1,Badge reader,
+10021,Critical,asmith,11/03/2025,10,Expired TLS certificate,
+10022,Medium,jdoe,12/03/2025,6,Shadow IT tools,
+10023,High,asmith,13/03/2025,8,Vendor lock-in,10022
+10024,Low,jdoe,14/03/2025,3,Meeting room bookings,
+10025,Medium,asmith,15/03/2025,5,Wiki permissions,
+10026,High,jdoe,16/03/2025,7,Release rollback plan,10025
+10027,Low,asmith,17/03/2025,2,Stale dashboards,
+10028,Medium,jdoe,18/03/2025,4,Phishing training,
+10029,High,asmith,19/03/2025,9,Unpatched build agents,
+10030,Medium,jdoe,20/03/2025,5,Audit evidence storage,10029

@@ -1,0 +1,4 @@
+dc_user,email
+jdoe,{{ADMIN_EMAIL}}
+asmith,{{ADMIN_EMAIL}}
+bwayne,nobody@example.invalid

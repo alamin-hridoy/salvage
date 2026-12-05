@@ -1,0 +1,180 @@
+# 04 — Architecture
+
+## Repo layout
+```
+app/
+  manifest.yml
+  package.json
+  tsconfig.json
+  vitest.config.ts
+  src/
+    core/                      # pure, no @forge imports, 100% unit-tested
+      csv/profile.ts           # column profiling + type inference
+      mapping/schema.ts        # zod schema (03-DATA-MODEL)
+      mapping/compat.ts        # field type <-> transform compatibility
+      mapping/suggest.ts       # deterministic suggester (no LLM)
+      mapping/validate.ts      # semantic validation against site fields + header
+      locate/locator.ts        # row -> issue reference
+      transform/*.ts           # one file per transform type
+      plan/plan.ts             # cell status, duplicates, NOOP comparison
+      plan/normalize.ts        # Jira read form -> write form
+      apply/drift.ts           # drift rules for apply and rollback
+      recipes/*.ts             # SQL generator per dialect
+      redact.ts                # truncate/redact for logs, details and Rovo output
+    adapters/
+      jira/client.ts           # requestJira wrapper: retries, 429, Retry-After, concurrency 3
+      jira/fields.ts           # list fields, options, contexts
+      jira/issues.ts           # bulk fetch, edit
+      jira/properties.ts       # get/set/delete issue properties
+      jira/users.ts            # email -> accountId lookup with cache
+      jira/permissions.ts      # assertAdmin(asUser)
+      store/migrations.ts      # Forge SQL migrations
+      store/repos.ts           # jobs, rows, lookups, runs, cells, audit
+    resolvers/index.ts         # Custom UI bridge (@forge/resolver)
+    runner/queue.ts            # push run work items
+    runner/consumer.ts         # DRY_RUN | APPLY | ROLLBACK batch processor
+    runner/purge.ts            # scheduled retention purge
+    rovo/actions.ts            # one exported handler per action
+    rovo/prompt.md             # agent prompt (if the manifest supports file prompts; else inline)
+  static/admin/                # Custom UI (Vite + React + Atlaskit + papaparse)
+  test/                        # vitest, fixtures copied from /fixtures
+scripts/
+  seed-demo.ts                 # laptop-only: creates demo project/fields/issues via REST + API token
+docs/ prompts/ fixtures/
+```
+
+## Manifest sketch
+Every key and property marked `# verify` must be checked with forge-docs and `forge lint` in M0. Don't copy this sketch blindly.
+
+```yaml
+app:
+  id: ari:cloud:ecosystem::app/<generated>
+  runtime:
+    name: nodejs22.x                    # verify the current runtime name
+modules:
+  jira:adminPage:
+    - key: salvage-admin
+      title: Salvage
+      resource: admin-ui
+      resolver:
+        function: ui-resolver
+  rovo:agent:
+    - key: salvage-assistant
+      name: Salvage Assistant           # max 30 chars
+      description: Helps Jira admins map retired Data Center app exports to Jira Cloud fields and explains dry-run results. Cannot change issues.
+      prompt: <inline or resource>      # verify file-reference support
+      conversationStarters:              # verify property name
+        - Map my latest import to Jira fields
+        - Why did rows fail in my last dry run?
+        - Write the SQL to export a custom field from Data Center
+      actions:
+        - list-imports
+        - get-import-profile
+        - list-jira-fields
+        - get-field-options
+        - save-draft-mapping
+        - run-dry-run
+        - get-dry-run-report
+        - generate-export-sql
+  action:
+    - key: list-imports
+      name: List imports
+      function: act-list-imports
+      actionVerb: GET
+      description: Lists recent Salvage imports with status, row counts and the latest run summary.
+      inputs: {}                        # verify empty inputs are allowed
+    # ... one entry per action (see "Rovo actions" below)
+  rovo:mcp:
+    - key: salvage-mcp
+      name: Salvage (read-only)
+      tools:                            # read-only subset only
+        - list-imports
+        - get-import-profile
+        - get-dry-run-report
+        - generate-export-sql
+  consumer:
+    - key: salvage-runner
+      queue: salvage-runs
+      function: runner                  # verify v2 consumer shape (function vs resolver.method)
+  scheduledTrigger:
+    - key: salvage-purge
+      function: purge
+      interval: day
+  sql:                                  # verify Forge SQL manifest declaration
+    - key: main
+      engine: mysql
+  function:
+    - key: ui-resolver
+      handler: resolvers/index.handler
+    - key: runner
+      handler: runner/consumer.handler
+      timeoutSeconds: 900               # allowed only for consumer/scheduled-only functions
+    - key: purge
+      handler: runner/purge.handler
+      timeoutSeconds: 300
+    - key: act-list-imports
+      handler: rovo/actions.listImports
+    # ... one function per action
+resources:
+  - key: admin-ui
+    path: static/admin/dist
+permissions:
+  scopes:                               # minimise; verify each with forge lint
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - storage:app
+    # field contexts may need manage:jira-configuration or granular scopes; verify in M0
+```
+
+## Rovo actions
+All inputs are strings or numbers. Every output is a short JSON string, under 8 KB, with values truncated by `redact.ts`.
+
+| Key | Verb | Inputs | Output | Writes? |
+|---|---|---|---|---|
+| list-imports | GET | — | jobs: id, name, status, rows, mapping_state, last run counts | no |
+| get-import-profile | GET | jobId | columns with inferred type, null rate, distinct count, 5 samples (≤50 chars) | no |
+| list-jira-fields | GET | search? | id, name, schema type, supported?: bool | no |
+| get-field-options | GET | fieldId | option values (max 200) | no |
+| save-draft-mapping | UPDATE | jobId, mappingJson | validation result + "Approve in Salvage admin page" link | **DRAFT mapping only** |
+| run-dry-run | TRIGGER | jobId | runId, or the reason it can't start (needs an APPROVED mapping) | **read-only run** |
+| get-dry-run-report | GET | jobId or runId | counts, top error groups with 3 examples each | no |
+| generate-export-sql | GET | dialect, kind, params | SQL text | no |
+
+`run-dry-run` needs an APPROVED mapping. So the agent can draft a mapping, but a human must approve it before the agent can trigger the read-only dry run.
+
+## Main flows
+**Upload**
+1. The UI parses the file and hashes it.
+2. It calls `createJob`, then `appendRows` for each chunk, then `finishUpload`.
+3. The server profiles the job: in-process for small files, or through the queue past 5,000 rows.
+
+**Dry run**
+1. `startRun(DRY_RUN)` creates a run, pushes events of `{runId, fromRow, toRow}` batches of 500 rows, and writes an audit line.
+2. The consumer, for each batch:
+   - Loads the rows, lookups and mapping.
+   - Locates issues, via the ID map and then a bulk fetch with the target fields and properties.
+   - Transforms the cells, plans them (NOOP, OK, ERROR…) and writes the cells.
+   - Updates `cursor_row` and counts.
+3. When the last batch finishes, it sets DONE.
+
+**Apply**
+1. `startRun(APPLY)` checks the parent DRY_RUN has the same `mapping_hash` and `file_sha256`.
+2. The consumer, for each batch of 25 issues with OK cells:
+   - Re-reads the values; drifted cells get DRIFT.
+   - Writes the snapshot to `cells.before_json`, overwriting the dry-run value with the actual one.
+   - Sends the PUT for fields, then the properties.
+   - Marks cells APPLIED or FAILED.
+
+**Rollback**
+- The mirror of apply, using `after_json` for drift detection and `before_json` as the value to write.
+
+**Progress:** the UI polls `getRun(runId)` every 2 seconds. Forge Realtime is a "could", not v1.
+
+## Key decisions
+These are in `DECISIONS.md`:
+- ADR-001: Custom UI instead of UI Kit for the admin page (file handling).
+- ADR-002: Forge SQL instead of KVS/Custom Entities (joins, counts, 20k rows).
+- ADR-003: The Rovo agent can only draft; humans approve and apply.
+- ADR-004: asApp for writes, with the actor recorded in the audit log.
+- ADR-005: No LLM inside the app (Runs on Atlassian, cost, judges' sites).

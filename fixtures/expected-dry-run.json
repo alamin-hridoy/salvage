@@ -1,0 +1,27 @@
+{
+  "rows": 35,
+  "targets": 7,
+  "cells": 245,
+  "byStatus": {
+    "CONFLICT": 2,
+    "ERROR": 21,
+    "NOOP": 13,
+    "OK": 183,
+    "SKIP": 26
+  },
+  "problemsByCode": {
+    "BAD_DATE": 1,
+    "BAD_NUMBER": 1,
+    "DUPLICATE_DIFFERENT": 2,
+    "FIELD_NOT_IN_CONTEXT": 1,
+    "ISSUE_NOT_FOUND": 7,
+    "NOT_IN_ID_MAP": 8,
+    "UNKNOWN_OPTION": 1,
+    "UNKNOWN_USER": 2
+  },
+  "issuesWithChanges": 31,
+  "applyExpectation": {
+    "APPLIED": 183,
+    "note": "assuming Jira accepts every write on the seeded demo site"
+  }
+}
