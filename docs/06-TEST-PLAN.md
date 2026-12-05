@@ -45,7 +45,13 @@ The target is 90%+ line coverage in `core/`. Adapters aren't counted.
 8. **Fresh-site install test:** install from the distribution link onto a **site without Rovo**. Everything except the agent works.
 9. `forge logs`: no cell values, emails or account IDs.
 
-## 4. Performance smoke test (M7)
+## 4. Performance smoke test (M7, on **staging**)
+- **Environment: staging, not development.** A development install caps Forge SQL at **128 MiB**, and 20k rows plus a dry run's ~200k cells can get close to that. Staging allows 256 MiB (FORGE-NOTES V3g).
+  - `forge deploy -e staging`, then install the staging environment on a test site. First check (FORGE-NOTES) whether it can share the demo site with the development install. If it can't, use a second site.
 - Generate 20,000 rows by repeating the fixture pattern over ACME-1..30, with duplicates allowed (it's a smoke test).
-- The dry run finishes, and the time is recorded in STATUS.
-- Run the apply on a 2,000-row subset only, to stay polite to the demo site.
+- The dry run finishes. Record these in STATUS:
+  - total time
+  - database size afterwards (developer console → Storage → SQL)
+  - the slowest SQL query seen in `forge logs`
+- **SELECT timeout:** every SELECT must stay under the **5-second** per-connection timeout (V3g). Check that the report and table queries (counts by status, error groups, paged cell lists) never return `QUERY_TIMED_OUT` at 20k rows. If one gets close, add an index or page it before going further.
+- Run the apply on a 2,000-row subset only, to stay polite to the test site.

@@ -28,15 +28,17 @@ app/
       jira/properties.ts       # get/set/delete issue properties
       jira/users.ts            # email -> accountId lookup with cache
       jira/permissions.ts      # assertAdmin(asUser)
-      store/migrations.ts      # Forge SQL migrations
+      store/migrations.ts      # Forge SQL migrations: MIGRATIONS list, runMigrations() (consumer only), schemaReady() (ADR-007)
       store/repos.ts           # jobs, rows, lookups, runs, cells, audit
     resolvers/index.ts         # Custom UI bridge (@forge/resolver)
     runner/queue.ts            # push run work items
-    runner/consumer.ts         # DRY_RUN | APPLY | ROLLBACK batch processor
+    runner/consumer.ts         # queue consumer: migrate | DRY_RUN | APPLY | ROLLBACK batches
+    runner/lifecycle.ts        # install/upgrade trigger -> push a migrate event (ADR-007)
     runner/purge.ts            # scheduled retention purge
     rovo/actions.ts            # one exported handler per action
-    rovo/prompt.md             # agent prompt (if the manifest supports file prompts; else inline)
-  static/admin/                # Custom UI (Vite + React + Atlaskit + papaparse)
+  resources/agent/prompt.md    # agent prompt, referenced as resource:agent-prompt;prompt.md (outside src/:
+                               # a resource directory is uploaded as static files)
+  static/admin/                # Custom UI (Vite + React + Atlaskit + papaparse), built with base './'
   test/                        # vitest, fixtures copied from /fixtures
 scripts/
   seed-demo.ts                 # laptop-only: creates demo project/fields/issues via REST + API token
@@ -50,7 +52,7 @@ Every key and property marked `# verify` must be checked with forge-docs and `fo
 app:
   id: ari:cloud:ecosystem::app/<generated>
   runtime:
-    name: nodejs22.x                    # verify the current runtime name
+    name: nodejs24.x                    # verified V1: recommended runtime
 modules:
   jira:adminPage:
     - key: salvage-admin
@@ -62,8 +64,8 @@ modules:
     - key: salvage-assistant
       name: Salvage Assistant           # max 30 chars
       description: Helps Jira admins map retired Data Center app exports to Jira Cloud fields and explains dry-run results. Cannot change issues.
-      prompt: <inline or resource>      # verify file-reference support
-      conversationStarters:              # verify property name
+      prompt: resource:agent-prompt;prompt.md   # verified V5
+      conversationStarters:              # verified V5
         - Map my latest import to Jira fields
         - Why did rows fail in my last dry run?
         - Write the SQL to export a custom field from Data Center
@@ -95,12 +97,18 @@ modules:
   consumer:
     - key: salvage-runner
       queue: salvage-runs
-      function: runner                  # verify v2 consumer shape (function vs resolver.method)
+      function: runner                  # verified V4 (@forge/events v2)
+  trigger:                              # ADR-007: migrations on install / major upgrade
+    - key: salvage-lifecycle
+      function: on-lifecycle
+      events:
+        - avi:forge:installed:app
+        - avi:forge:upgraded:app
   scheduledTrigger:
     - key: salvage-purge
       function: purge
       interval: day
-  sql:                                  # verify Forge SQL manifest declaration
+  sql:                                  # verified V3a (adding it is a major version)
     - key: main
       engine: mysql
   function:
@@ -109,6 +117,8 @@ modules:
     - key: runner
       handler: runner/consumer.handler
       timeoutSeconds: 900               # allowed only for consumer/scheduled-only functions
+    - key: on-lifecycle
+      handler: runner/lifecycle.handler
     - key: purge
       handler: runner/purge.handler
       timeoutSeconds: 300
@@ -118,6 +128,8 @@ modules:
 resources:
   - key: admin-ui
     path: static/admin/dist
+  - key: agent-prompt
+    path: resources/agent
 permissions:
   scopes:                               # minimise; verify each with forge lint
     - read:jira-work
@@ -144,6 +156,11 @@ All inputs are strings or numbers. Every output is a short JSON string, under 8 
 `run-dry-run` needs an APPROVED mapping. So the agent can draft a mapping, but a human must approve it before the agent can trigger the read-only dry run.
 
 ## Main flows
+**Schema migrations** (ADR-007)
+1. On install or a major upgrade, `on-lifecycle` pushes `{kind: "migrate"}` with `concurrency: {key: "salvage-migrate", limit: 1}`.
+2. Every resolver and action starts with `assertAdmin()`, then `schemaReady()`. If the schema is incomplete, it pushes the same migrate event and returns `{schemaReady: false}`. The admin page shows "Setting up storage…" and retries.
+3. The consumer runs `migrationRunner.run()`, retrying for up to 60 s. It's the only caller of `run()`.
+
 **Upload**
 1. The UI parses the file and hashes it.
 2. It calls `createJob`, then `appendRows` for each chunk, then `finishUpload`.
@@ -178,3 +195,5 @@ These are in `DECISIONS.md`:
 - ADR-003: The Rovo agent can only draft; humans approve and apply.
 - ADR-004: asApp for writes, with the actor recorded in the audit log.
 - ADR-005: No LLM inside the app (Runs on Atlassian, cost, judges' sites).
+- ADR-006: An empty cell means "leave unchanged" by default.
+- ADR-007: Migrations run in the queue consumer: an install/upgrade trigger plus a schemaReady check in every resolver, with concurrency key `salvage-migrate` limited to 1.

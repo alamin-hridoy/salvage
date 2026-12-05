@@ -50,3 +50,22 @@
 **Context:** Atlassian's docs warn that native CSV update can reset unspecified columns. Admins fear that.
 
 **Decision:** `emptyCell: skip` is the default. Clearing needs the explicit `clear`, shown with a red warning.
+
+## ADR-007 — How Forge SQL migrations run
+**Context:**
+- Forge SQL doesn't apply DDL by itself. The app has to orchestrate `migrationRunner`, and the docs say to use only one `migrationRunner.run()` invocation per app (FORGE-NOTES V3c).
+- `avi:forge:installed:app` fires on install. `avi:forge:upgraded:app` fires **only on major versions**, so a table added in a minor release would never be created if we relied on lifecycle events alone.
+- DDL is limited to 25 requests per minute per install. Resolvers time out at 25 s, and queue consumers can run for 900 s.
+- Duplicate migration runs racing each other would waste DDL quota and could fail.
+
+**Decision:**
+- A `trigger` on `avi:forge:installed:app` and `avi:forge:upgraded:app` (function `on-lifecycle`) pushes `{kind: "migrate"}` to the `salvage-runs` queue.
+- Every resolver and Rovo action first calls `schemaReady()`, which compares `migrationRunner.list()` with the app's migration names. A positive result is cached in the function instance; a negative one never is. If the schema is incomplete, the call pushes a migrate event and returns `{schemaReady: false}` without doing anything else. The admin page shows "Setting up storage…" and retries. Rovo actions reply that Salvage is still setting up.
+- **Every migrate event is pushed with `concurrency: {key: "salvage-migrate", limit: 1}`**, so only one migration runs at a time per install. Concurrency keys are per installation and shared across queues (FORGE-NOTES V4b).
+- The `runner` consumer is the **only** caller of `migrationRunner.run()`. It retries for up to 60 s, then throws so that async events retry it within the retention window.
+- DDL is additive and idempotent (`CREATE TABLE IF NOT EXISTS`), with no destructive changes.
+
+**Consequences:**
+- The first page load after an install or upgrade may show "Setting up storage…" for up to about a minute.
+- Duplicate migrate events can occur. They're harmless because they're serialised and idempotent.
+- There's one extra module (`trigger`) and one extra SQL read per cold function instance.

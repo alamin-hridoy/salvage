@@ -72,7 +72,7 @@ Recording tips:
 4. Steps to try: Imports → New → upload the 3 files → Mapping → "Suggest" (or ask Salvage Assistant in Rovo) → Approve → Dry run → Apply → Rollback.
 5. Expected numbers: 183 OK, 13 NOOP, 26 SKIP, 21 ERROR, 2 CONFLICT.
 
-**Install link longevity:** deploy to the **production** environment and keep it deployed through Feb 3, 2027. Demo sites expire after 90 days, which is fine, but the judges' installs use the production deployment. Check in M7 how the distribution link is generated.
+**Install link longevity:** deploy to the **production** environment and keep it deployed through Feb 3, 2027. Demo sites expire after 90 days, which is fine, but the judges' installs use the production deployment. The first production deploy and the distribution link come at the end of M5. M7 redeploys the hardened build.
 
 ## Marketplace listing (M7)
 - **Partner profile:** create it on the Marketplace partner portal, under your name or a sole-trader brand. A custom-domain email meets the partner email requirement.
