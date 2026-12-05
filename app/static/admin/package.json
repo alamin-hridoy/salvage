@@ -1,0 +1,26 @@
+{
+  "name": "salvage-admin-ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "@atlaskit/button": "25.8.6",
+    "@atlaskit/heading": "8.0.1",
+    "@forge/bridge": "7.4.0",
+    "papaparse": "5.7.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/papaparse": "5.5.2",
+    "@types/react": "18.3.32",
+    "@types/react-dom": "18.3.7",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.1"
+  }
+}

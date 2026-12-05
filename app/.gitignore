@@ -1,0 +1,6 @@
+node_modules/
+static/admin/node_modules/
+static/admin/dist/
+coverage/
+.env
+.env.*
