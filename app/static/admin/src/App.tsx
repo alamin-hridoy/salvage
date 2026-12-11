@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Button from '@atlaskit/button/new';
 import Heading from '@atlaskit/heading';
-import { hello, ping, type PingData, type ResolverResult } from './api';
-import { papaparseWorks } from './csv-check';
+import Tabs, { Tab, TabList, TabPanel } from '@atlaskit/tabs';
+import { ApiError, listJobs, ping, type JobSummary, type PingData } from './api';
+import { ImportsTab } from './imports/ImportsTab';
 
 const RETRY_MS = 5_000;
 const MAX_SETUP_ATTEMPTS = 36; // about 3 minutes of "Setting up storage…"
@@ -10,40 +11,57 @@ const MAX_SETUP_ATTEMPTS = 36; // about 3 minutes of "Setting up storage…"
 type Phase =
   | { kind: 'loading' }
   | { kind: 'setting-up'; attempt: number }
-  | { kind: 'ready'; message: string }
+  | { kind: 'ready'; jobs: JobSummary[] }
   | { kind: 'setup-timeout' }
   | { kind: 'forbidden' }
   | { kind: 'error' };
 
-function phaseFrom<T>(result: ResolverResult<T>, attempt: number): Phase | null {
-  if (!result.ok) return result.error === 'FORBIDDEN' ? { kind: 'forbidden' } : { kind: 'error' };
-  if (!result.schemaReady) {
-    return attempt >= MAX_SETUP_ATTEMPTS ? { kind: 'setup-timeout' } : { kind: 'setting-up', attempt };
-  }
-  return null;
+/** M0 spike, kept until the M0 checks on the demo site are done: SQL insert + queue round trip. */
+function Diagnostics() {
+  const [state, setState] = useState<{ busy: boolean; result?: PingData; failed?: boolean }>({ busy: false });
+  const onPing = async () => {
+    setState({ busy: true });
+    try {
+      setState({ busy: false, result: await ping() });
+    } catch {
+      setState({ busy: false, failed: true });
+    }
+  };
+  return (
+    <details>
+      <summary>Diagnostics</summary>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', paddingTop: 8 }}>
+        <Button isLoading={state.busy} onClick={() => void onPing()}>
+          Ping
+        </Button>
+        <span aria-live="polite">
+          {state.result !== undefined && `Audit rows: ${state.result.auditRows} · run ${state.result.runId}`}
+          {state.failed === true && 'Ping failed. Check the app logs.'}
+        </span>
+      </div>
+    </details>
+  );
 }
 
 export function App() {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
-  const [pingState, setPingState] = useState<{ busy: boolean; result?: PingData; failed?: boolean }>({ busy: false });
   const timer = useRef<number | undefined>(undefined);
-  const csvOk = useRef(papaparseWorks());
 
   const load = useCallback(async (attempt: number) => {
     window.clearTimeout(timer.current);
     try {
-      const result = await hello();
-      const next = phaseFrom(result, attempt);
-      if (next === null && result.ok && result.schemaReady) {
-        setPhase({ kind: 'ready', message: result.data.message });
+      setPhase({ kind: 'ready', jobs: await listJobs() });
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'NOT_READY') {
+        if (attempt >= MAX_SETUP_ATTEMPTS) {
+          setPhase({ kind: 'setup-timeout' });
+          return;
+        }
+        setPhase({ kind: 'setting-up', attempt });
+        timer.current = window.setTimeout(() => void load(attempt + 1), RETRY_MS);
         return;
       }
-      if (next !== null) setPhase(next);
-      if (next?.kind === 'setting-up') {
-        timer.current = window.setTimeout(() => void load(attempt + 1), RETRY_MS);
-      }
-    } catch {
-      setPhase({ kind: 'error' });
+      setPhase(error instanceof ApiError && error.code === 'FORBIDDEN' ? { kind: 'forbidden' } : { kind: 'error' });
     }
   }, []);
 
@@ -52,25 +70,10 @@ export function App() {
     return () => window.clearTimeout(timer.current);
   }, [load]);
 
-  const onPing = async () => {
-    setPingState({ busy: true });
-    try {
-      const result = await ping();
-      if (result.ok && result.schemaReady) {
-        setPingState({ busy: false, result: result.data });
-        return;
-      }
-      setPingState({ busy: false });
-      const next = phaseFrom(result, 1);
-      if (next !== null) setPhase(next);
-      if (next?.kind === 'setting-up') void load(1);
-    } catch {
-      setPingState({ busy: false, failed: true });
-    }
-  };
+  const reload = useCallback(() => load(1), [load]);
 
   return (
-    <main style={{ padding: 24, display: 'grid', gap: 16, maxWidth: 720 }}>
+    <main style={{ padding: 24, display: 'grid', gap: 16, maxWidth: 1100 }}>
       <Heading size="large">Salvage</Heading>
       <div role="status" aria-live="polite">
         {phase.kind === 'loading' && <p>Loading…</p>}
@@ -78,7 +81,6 @@ export function App() {
         {phase.kind === 'setup-timeout' && <p>Storage setup is taking longer than expected. Check the app logs, then try again.</p>}
         {phase.kind === 'forbidden' && <p>Salvage is available to Jira administrators only.</p>}
         {phase.kind === 'error' && <p>Something went wrong. Check the app logs, then try again.</p>}
-        {phase.kind === 'ready' && <p>{phase.message}</p>}
       </div>
       {(phase.kind === 'setup-timeout' || phase.kind === 'error') && (
         <div>
@@ -86,22 +88,17 @@ export function App() {
         </div>
       )}
       {phase.kind === 'ready' && (
-        <section style={{ display: 'grid', gap: 8 }}>
-          <div>
-            <Button appearance="primary" isLoading={pingState.busy} onClick={() => void onPing()}>
-              Ping
-            </Button>
-          </div>
-          <div aria-live="polite">
-            {pingState.result !== undefined && (
-              <p>
-                Audit rows: {pingState.result.auditRows} · run {pingState.result.runId}
-              </p>
-            )}
-            {pingState.failed === true && <p>Ping failed. Check the app logs.</p>}
-          </div>
-          <p style={{ fontSize: 12 }}>CSV parser: {csvOk.current ? 'loaded' : 'failed to load'}</p>
-        </section>
+        <>
+          <Tabs id="salvage-tabs">
+            <TabList>
+              <Tab>Imports</Tab>
+            </TabList>
+            <TabPanel>
+              <ImportsTab jobs={phase.jobs} reload={reload} />
+            </TabPanel>
+          </Tabs>
+          <Diagnostics />
+        </>
       )}
     </main>
   );
