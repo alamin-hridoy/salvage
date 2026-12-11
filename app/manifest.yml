@@ -1,0 +1,69 @@
+app:
+  id: ari:cloud:ecosystem::app/68b2613d-22de-4f98-909e-d1cb2be9debb
+  runtime:
+    name: nodejs24.x
+
+modules:
+  jira:adminPage:
+    - key: salvage-admin
+      title: Salvage
+      resource: admin-ui
+      resolver:
+        function: ui-resolver
+
+  rovo:agent:
+    - key: salvage-assistant
+      name: Salvage Assistant
+      description: Helps Jira admins map retired Data Center app exports to Jira Cloud
+        fields and explains dry-run results. Cannot change issues.
+      prompt: resource:agent-prompt;prompt.md
+      conversationStarters:
+        - List my imports
+      actions:
+        - list-imports
+
+  action:
+    - key: list-imports
+      name: List imports
+      function: act-list-imports
+      actionVerb: GET
+      description: Lists recent Salvage imports with status, row counts and the latest
+        run summary. Read-only.
+      inputs: {}
+
+  consumer:
+    - key: salvage-runner
+      queue: salvage-runs
+      function: runner
+
+  trigger:
+    - key: salvage-lifecycle
+      function: on-lifecycle
+      events:
+        - avi:forge:installed:app
+        - avi:forge:upgraded:app
+
+  sql:
+    - key: main
+      engine: mysql
+
+  function:
+    - key: ui-resolver
+      handler: resolvers/index.handler
+    - key: runner
+      handler: runner/consumer.handler
+      timeoutSeconds: 900
+    - key: on-lifecycle
+      handler: runner/lifecycle.handler
+    - key: act-list-imports
+      handler: rovo/actions.listImports
+
+resources:
+  - key: admin-ui
+    path: static/admin/dist
+  - key: agent-prompt
+    path: resources/agent
+
+permissions:
+  scopes:
+    - read:jira-work
