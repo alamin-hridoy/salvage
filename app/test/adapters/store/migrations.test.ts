@@ -40,6 +40,15 @@ describe('MIGRATIONS', () => {
       expect(audit?.ddl).toContain(column);
     }
   });
+
+  it.each([
+    ['v002_create_jobs', ['id VARCHAR(36) PRIMARY KEY', 'status VARCHAR(32) NOT NULL', 'file_sha256 CHAR(64) NOT NULL', 'header_json TEXT NOT NULL', 'row_count INT NOT NULL', 'profile_json MEDIUMTEXT NULL', 'mapping_json MEDIUMTEXT NULL', 'mapping_state VARCHAR(16) NULL', 'created_by VARCHAR(128) NOT NULL', 'updated_at DATETIME NOT NULL']],
+    ['v003_create_source_rows', ['job_id VARCHAR(36) NOT NULL', 'row_no INT NOT NULL', 'data_json TEXT NOT NULL', 'PRIMARY KEY (job_id, row_no)']],
+    ['v004_create_lookups', ['kind VARCHAR(16) NOT NULL', 'from_value VARCHAR(255) NOT NULL', 'to_value VARCHAR(255) NOT NULL', 'PRIMARY KEY (job_id, kind, from_value)']],
+  ])('creates %s as in 03-DATA-MODEL', (name, columns) => {
+    const ddl = MIGRATIONS.find((m) => m.name === name)?.ddl;
+    for (const column of columns) expect(ddl).toContain(column);
+  });
 });
 
 describe('schemaReady', () => {

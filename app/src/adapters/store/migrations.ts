@@ -24,6 +24,45 @@ export const MIGRATIONS: readonly Migration[] = [
   details_json TEXT NULL
 )`,
   },
+  {
+    name: 'v002_create_jobs',
+    ddl: `CREATE TABLE IF NOT EXISTS jobs (
+  id VARCHAR(36) PRIMARY KEY,
+  name VARCHAR(200) NOT NULL,
+  status VARCHAR(32) NOT NULL,
+  file_name VARCHAR(255) NOT NULL,
+  file_sha256 CHAR(64) NOT NULL,
+  header_json TEXT NOT NULL,
+  row_count INT NOT NULL,
+  profile_json MEDIUMTEXT NULL,
+  mapping_json MEDIUMTEXT NULL,
+  mapping_hash CHAR(64) NULL,
+  mapping_state VARCHAR(16) NULL,
+  mapping_source VARCHAR(16) NULL,
+  created_by VARCHAR(128) NOT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL
+)`,
+  },
+  {
+    name: 'v003_create_source_rows',
+    ddl: `CREATE TABLE IF NOT EXISTS source_rows (
+  job_id VARCHAR(36) NOT NULL,
+  row_no INT NOT NULL,
+  data_json TEXT NOT NULL,
+  PRIMARY KEY (job_id, row_no)
+)`,
+  },
+  {
+    name: 'v004_create_lookups',
+    ddl: `CREATE TABLE IF NOT EXISTS lookups (
+  job_id VARCHAR(36) NOT NULL,
+  kind VARCHAR(16) NOT NULL,
+  from_value VARCHAR(255) NOT NULL,
+  to_value VARCHAR(255) NOT NULL,
+  PRIMARY KEY (job_id, kind, from_value)
+)`,
+  },
 ];
 
 let enqueued = false;
