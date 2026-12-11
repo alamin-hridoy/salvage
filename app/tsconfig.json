@@ -15,7 +15,7 @@
     "forceConsistentCasingInFileNames": true,
     "isolatedModules": true,
     "resolveJsonModule": true,
-    "noEmit": true
+    "outDir": ".tsbuild"
   },
   "include": ["src/**/*.ts", "test/**/*.ts", "vitest.config.mts"],
   "exclude": ["node_modules", "static"]

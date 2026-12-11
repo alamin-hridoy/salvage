@@ -4,3 +4,6 @@ static/admin/dist/
 coverage/
 .env
 .env.*
+.tsbuild/
+*.tsbuildinfo
+*.log
