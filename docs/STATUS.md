@@ -5,17 +5,18 @@ Update at the end of every milestone. Newest entry first.
 | Milestone | State | Date | Notes |
 |---|---|---|---|
 | M0 Scaffold + spikes | in progress | 2026-12-05 | branch m0-scaffold |
-| M1 Upload + profile | not started | | |
+| M1 Upload + profile | in progress | 2026-12-11 | branch m1-upload |
 | M2 Targets, locator, mapping | not started | | |
 | M3 Transforms + dry run | not started | | |
 | M4 Apply, snapshots, rollback, audit | not started | | |
 | M5 Rovo agent + MCP | not started | | |
 | M6 DC export recipes | not started | | |
-| M7 Hardening + Marketplace | not started | | |
+| M7 Hardening (Marketplace cut, ADR-008) | not started | | |
 | M8 Demo + submission | not started | | |
 
 ## Log
 <!-- YYYY-MM-DD — milestone — what changed, what was cut, risks, verified facts moved in FORGE-NOTES -->
+- 2026-12-11 — planning — Applied all six SPEC §10 cut lines and dropped the Marketplace listing (ADR-008). The browser computes the profile; 25 MB file cap (ADR-009). M1 plan approved.
 
 ## Open risks
 - Rovo not available on judges' sites: the app must work without it.

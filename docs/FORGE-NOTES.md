@@ -56,6 +56,12 @@ All URLs are under `https://developer.atlassian.com/platform/forge/`.
 | — | `forge create -t <product>-<module>-custom-ui -s <devSpaceId> -y -d <dir> <name>` runs without prompts. It always creates a **new** directory. | forge-development-guide (MCP) "Development setup" |
 | — | Lifecycle events: `avi:forge:installed:app` (payload `installerAccountId`) and `avi:forge:upgraded:app` (major versions only). asApp calls in the installed handler may get 401/403 until the app user is provisioned, so retry. | events-reference/life-cycle/ |
 
+## Verified for M1 (2026-12-11, forge-docs MCP)
+| # | Fact | Source |
+|---|---|---|
+| V23 | `GET /rest/api/3/myself` needs the classic scope **`read:jira-user`** (granular alternatives are Beta). Response field `emailAddress` "may be returned as null" depending on the user's privacy settings, so "Load demo data" needs a fallback (admin types the email). The operation is exempt from app access rules. Adding the scope means `forge install --upgrade` with consent. M3's user search needs the same scope. | REST v3 OpenAPI via forge MCP `get-api-required-scopes` + `fetch-api-operation` (getCurrentUser) |
+| V24 | Forge SQL bulk insert: Atlassian's own guidance is **one multi-row `INSERT … VALUES (?, ?), (?, ?)…`** with all values bound as parameters, because only one statement per request is allowed. In `@forge/sql` 4.0.11 `bindParams(...args)` is **variadic** (`sql-statement.d.ts`), so spread the flat array; the doc example passes an array. Request size limit 1 MiB still applies. | storage-reference/sql-migration-guide/ (part 6) ; limits-sql/ ; app/node_modules/@forge/sql/out/sql-statement.d.ts |
+
 ## To verify in M0 (or the milestone that first needs it)
 | # | Question | How | Status |
 |---|---|---|---|

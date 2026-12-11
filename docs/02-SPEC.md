@@ -15,10 +15,10 @@ The admin page has five tabs: **Imports · Recipes · Lookup maps · Runs · Aud
 
 1. **New import.**
    - The admin picks a CSV, delimiter (auto-detect, overridable) and encoding (UTF-8 only in v1; reject others with a message).
-   - The browser parses it with papaparse. Limits: **20,000 rows** and **50 columns**, with a clear error past either.
+   - The browser parses it with papaparse. Limits: **20,000 rows**, **50 columns** and a **25 MB** file, with a clear error past any of them (25 MB added 2026-12-11, ADR-009).
    - The browser computes the SHA-256 of the file bytes.
    - Rows go to the resolver in chunks of at most 400 KB. Each chunk is stored with its row number.
-2. **Profile.** For each column:
+2. **Profile.** Computed in the browser by `core/csv/profile.ts`; the server re-validates and re-truncates it before storing (ADR-009). For each column:
    - Inferred type: `empty | integer | decimal | date | datetime | boolean | issueKey | dcIssueId | email | username-like | text`.
    - Null rate, distinct count, top 5 values and 5 samples, each truncated to 50 characters.
 3. **Locator.** Pick one:
@@ -138,6 +138,7 @@ See `docs/08-DC-EXPORT-RECIPES.md`.
 - **Accessibility:** use Atlaskit components with keyboard navigation, and label every control.
 
 ## 10. Cut lines (if behind schedule, cut in this order)
+**All six were applied on 2026-12-11 (ADR-008).** They stay listed as "after the hackathon" work.
 1. `rovo:mcp`. A manifest addition. Keep it if it already works.
 2. Oracle and SQL Server recipe dialects. Keep PostgreSQL and MySQL.
 3. `externalIssueId` locator.

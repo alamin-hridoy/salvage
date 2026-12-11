@@ -69,3 +69,20 @@
 - The first page load after an install or upgrade may show "Setting up storage…" for up to about a minute.
 - Duplicate migrate events can occur. They're harmless because they're serialised and idempotent.
 - There's one extra module (`trigger`) and one extra SQL read per cold function instance.
+
+## ADR-008 — Scope cuts for the deadline (2026-12-11)
+**Context:** on Dec 11, M0 was still open and M1–M8 hadn't started, with the deadline on Dec 23, 02:00 Dhaka (07-CODEGEIST).
+**Decision:** apply all six SPEC §10 cut lines now instead of waiting to fall behind: `rovo:mcp`, the Oracle and SQL Server recipe dialects, the `externalIssueId` locator, multi-user and multi-select transforms, the 30-day auto-purge (manual delete stays), and strict mode. Also drop the Marketplace listing (M7 becomes hardening only).
+**Consequences:**
+- Bonus target is Best Agents only (a submission can win one bonus anyway).
+- No `scheduledTrigger` module. Retention is the manual "Delete job".
+- Schedule: about one milestone per 1–2 days, video and submission on Dec 21–22.
+- The "never cut" list in SPEC §10 is unchanged.
+
+## ADR-009 — The browser computes the column profile (2026-12-11)
+**Context:** the M1 prompt had `finishUpload` compute the profile, which means reading every row back from Forge SQL inside a resolver: 25 s function limit, 4 MiB response limit and 5 s per SELECT (FORGE-NOTES V3f).
+**Decision:** the browser, which already holds every parsed row, runs the same pure `core/csv/profile.ts` and sends the result with `finishUpload`. The server validates it with zod, re-truncates every sample and top value to 50 characters, checks the stored row count, and stores it. Files are capped at 25 MB so a few uploads can't fill the 128 MiB development database.
+**Consequences:**
+- The profile is advisory (display and mapping suggestions). The dry run always reads the stored rows, so a wrong profile can't change what gets written.
+- One pure profiler, shared by the UI build and the tests.
+

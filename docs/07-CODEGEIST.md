@@ -22,9 +22,7 @@ Source: codegeist2026.devpost.com/rules, read Dec 5, 2026. Re-checked against a 
 | Competition | Community repos mention 5,000+ registrants by late November. The rules page showed 9,477 participants on Dec 11. |
 
 **Our bonus eligibility:**
-- Best Agents (`rovo:agent`): primary.
-- Best MCP App (`rovo:mcp`): cheap add-on.
-- Best Marketplace Published App: submit the listing in M7.
+- Best Agents (`rovo:agent`): the only target. `rovo:mcp` and the Marketplace listing were cut on 2026-12-11 (ADR-008).
 
 You can win at most one bonus, but being eligible for three raises the odds.
 
@@ -73,8 +71,8 @@ Recording tips:
 - **How we built it:** Forge (Custom UI admin page, Forge SQL, async events with 900-second consumers), Rovo agent with 8 actions, `rovo:mcp` read-only tools, TypeScript. A differential test against an independent oracle.
 - **Challenges:** Forge payload limits (chunked uploads), rate limits, drift-safe rollback, keeping the agent unable to write.
 - **Accomplishments, what we learned, what's next:** more field types (cascade, versions), Active Objects-specific recipes for popular retired apps, partner mode.
-- **Technology requirement statement:** "Salvage is a Forge app (manifest + jira:adminPage, rovo:agent, action, rovo:mcp, consumer, scheduledTrigger, sql modules) integrated with Jira Cloud REST APIs and Rovo."
-- **Bonus:** Best Agents (primary) · Best MCP App · Best Marketplace Published App (listing link or review ticket).
+- **Technology requirement statement:** "Salvage is a Forge app (manifest + jira:adminPage, rovo:agent, action, rovo:mcp, consumer, scheduledTrigger, sql modules) integrated with Jira Cloud REST APIs and Rovo." *Update the module list before submitting: `rovo:mcp` and `scheduledTrigger` were cut (ADR-008).*
+- **Bonus:** Best Agents.
 
 ## Judge setup instructions (template)
 1. Install: <installation link>. Your site needs Jira. Rovo is optional; without it, everything except the agent works.
