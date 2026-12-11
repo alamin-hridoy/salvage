@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  detectLookupKind,
   fillAdminEmail,
   headerMatches,
   lookupKey,
@@ -47,6 +48,13 @@ describe('validateLookup rules', () => {
   it('matches headers ignoring case and spaces, but not extra columns', () => {
     expect(headerMatches('userMap', [' DC_User ', 'Email'])).toBe(true);
     expect(headerMatches('userMap', ['dc_user', 'email', 'x'])).toBe(false);
+  });
+
+  it('detects which lookup map a header belongs to', () => {
+    expect(detectLookupKind(readFixture('issue-id-map.csv').header)).toBe('issueIdMap');
+    expect(detectLookupKind(readFixture('user-map.csv').header)).toBe('userMap');
+    expect(detectLookupKind([' Email ', 'DC_USER'])).toBeNull();
+    expect(detectLookupKind(readFixture('risk-register-export.csv').header)).toBeNull();
   });
 
   it('compares user-map keys ignoring case, issue-ID keys exactly', () => {

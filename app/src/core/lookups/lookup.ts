@@ -49,6 +49,11 @@ export function headerMatches(kind: LookupKind, header: readonly string[]): bool
   );
 }
 
+/** Which lookup map this header belongs to, if any. Stops a map being uploaded as an import. */
+export function detectLookupKind(header: readonly string[]): LookupKind | null {
+  return LOOKUP_KINDS.find((kind) => headerMatches(kind, header)) ?? null;
+}
+
 /**
  * Validates a lookup map CSV (header plus rows of two cells). Exact duplicates are dropped; a key
  * mapped to two different values rejects the file, because the dry run couldn't pick one.

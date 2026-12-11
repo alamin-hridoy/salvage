@@ -2,8 +2,10 @@ import { useState, type ChangeEvent } from 'react';
 import Button from '@atlaskit/button/new';
 import Heading from '@atlaskit/heading';
 import ProgressBar from '@atlaskit/progress-bar';
+import SectionMessage from '@atlaskit/section-message';
 import Textfield from '@atlaskit/textfield';
 import { EMAIL_RE } from '../../../../src/core/csv/profile';
+import { detectLookupKind } from '../../../../src/core/lookups/lookup';
 import { adminEmail, type JobDetail } from '../api';
 import { loadDemoData } from '../demo/load-demo';
 import { ErrorMessage } from './ErrorMessage';
@@ -18,6 +20,8 @@ const DELIMITERS: { value: Delimiter; label: string }[] = [
   { value: '\t', label: 'Tab' },
   { value: '|', label: 'Pipe (|)' },
 ];
+
+const MAP_NAMES = { issueIdMap: 'issue ID map', userMap: 'user map' } as const;
 
 const delimiterName = (d: string) => (d === '\t' ? 'tab' : d === ',' ? 'comma' : d === ';' ? 'semicolon' : d === '|' ? 'pipe' : d);
 
@@ -77,7 +81,7 @@ export function NewImport({ onCreated }: { onCreated: (job: JobDetail) => void }
   };
 
   const onUpload = () => {
-    if (csv === null) return;
+    if (csv === null || detectLookupKind(csv.header) !== null) return;
     void run(() => uploadImport(csv, name.trim() || csv.fileName, 'ui', setProgress));
   };
 
@@ -101,6 +105,7 @@ export function NewImport({ onCreated }: { onCreated: (job: JobDetail) => void }
   const onDemoWithEmail = () => void run(() => loadDemoData(email.trim(), setProgress));
 
   const emailValid = EMAIL_RE.test(email.trim());
+  const mapKind = csv === null ? null : detectLookupKind(csv.header);
 
   return (
     <section style={{ display: 'grid', gap: 12 }}>
@@ -122,13 +127,24 @@ export function NewImport({ onCreated }: { onCreated: (job: JobDetail) => void }
           <p style={{ margin: 0 }} aria-live="polite">
             {csv.rows.length} rows · {csv.header.length} columns · {delimiterName(csv.delimiter)}-separated · UTF-8
           </p>
-          <label htmlFor="job-name">Import name</label>
-          <Textfield id="job-name" value={name} maxLength={200} isDisabled={busy} onChange={(e) => setName(e.currentTarget.value)} />
-          <div>
-            <Button appearance="primary" isLoading={busy} onClick={onUpload}>
-              Upload {csv.rows.length} rows
-            </Button>
-          </div>
+          {mapKind !== null ? (
+            <SectionMessage appearance="warning" title={`This file is a ${MAP_NAMES[mapKind]}, not an export`}>
+              <p>
+                Lookup maps belong to an import. Upload the export first, open it with <strong>View</strong> in the list
+                below, then add this file under <strong>Lookup maps</strong>.
+              </p>
+            </SectionMessage>
+          ) : (
+            <>
+              <label htmlFor="job-name">Import name</label>
+              <Textfield id="job-name" value={name} maxLength={200} isDisabled={busy} onChange={(e) => setName(e.currentTarget.value)} />
+              <div>
+                <Button appearance="primary" isLoading={busy} onClick={onUpload}>
+                  Upload {csv.rows.length} rows
+                </Button>
+              </div>
+            </>
+          )}
         </div>
       )}
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
