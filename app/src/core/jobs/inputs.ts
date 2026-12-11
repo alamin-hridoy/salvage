@@ -90,7 +90,8 @@ export const UploadLookupInput = z.strictObject({
   final: z.boolean(),
   fileSha256: Sha256,
   totalEntries: z.int().min(1).max(LIMITS.maxLookupEntries),
-  entries: z.array(z.strictObject({ from: LookupValue, to: LookupValue })).min(1).max(LIMITS.maxLookupEntries),
+  /** `[from, to]` pairs: the same shape `chunkRows` measures, so chunks stay under the invoke limit. */
+  entries: z.array(z.tuple([LookupValue, LookupValue])).min(1).max(LIMITS.maxLookupEntries),
 });
 
 export type CheckedProfile = { ok: true; profile: Profile } | { ok: false; code: 'PROFILE_MISMATCH' };

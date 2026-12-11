@@ -73,18 +73,19 @@ describe('UploadLookupInput and JobIdInput', () => {
     final: true,
     fileSha256: SHA,
     totalEntries: 1,
-    entries: [{ from: 'jdoe', to: 'a@example.com' }],
+    entries: [['jdoe', 'a@example.com']],
   };
 
   it('accepts a chunk and trims values', () => {
-    const parsed = UploadLookupInput.parse({ ...valid, entries: [{ from: ' jdoe ', to: ' a@example.com ' }] });
-    expect(parsed.entries[0]).toEqual({ from: 'jdoe', to: 'a@example.com' });
+    const parsed = UploadLookupInput.parse({ ...valid, entries: [[' jdoe ', ' a@example.com ']] });
+    expect(parsed.entries[0]).toEqual(['jdoe', 'a@example.com']);
   });
 
-  it('rejects an unknown kind, an empty value and a value over 255 characters', () => {
+  it('rejects an unknown kind, an empty value, a value over 255 characters and a 3-item entry', () => {
+    expect(UploadLookupInput.safeParse({ ...valid, entries: [['a', 'b', 'c']] }).success).toBe(false);
     expect(UploadLookupInput.safeParse({ ...valid, kind: 'optionMap' }).success).toBe(false);
-    expect(UploadLookupInput.safeParse({ ...valid, entries: [{ from: ' ', to: 'x' }] }).success).toBe(false);
-    expect(UploadLookupInput.safeParse({ ...valid, entries: [{ from: 'a', to: 'x'.repeat(256) }] }).success).toBe(false);
+    expect(UploadLookupInput.safeParse({ ...valid, entries: [[' ', 'x']] }).success).toBe(false);
+    expect(UploadLookupInput.safeParse({ ...valid, entries: [['a', 'x'.repeat(256)]] }).success).toBe(false);
   });
 
   it('checks job IDs', () => {

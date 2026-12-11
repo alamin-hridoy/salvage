@@ -151,7 +151,7 @@ const uploadLookup = guarded<UploadLookupData>('uploadLookup', async (request) =
   await insertLookups(
     job.id,
     input.kind,
-    input.entries.map((e) => ({ from: lookupKey(input.kind, e.from), to: e.to })),
+    input.entries.map(([from, to]) => ({ from: lookupKey(input.kind, from), to })),
   );
   if (!input.final) {
     log('lookup_chunk', { jobId: job.id, kind: input.kind, count: input.entries.length });

@@ -163,7 +163,7 @@ describe('uploadLookup', () => {
 
   it('replaces on chunk 0, lowercases user keys, and audits on the final chunk', async () => {
     repo.getJob.mockResolvedValue(jobRecord());
-    expect(await call('uploadLookup', { ...base, chunkIndex: 0, final: false, entries: [{ from: 'JDoe', to: 'a@example.com' }] })).toMatchObject({
+    expect(await call('uploadLookup', { ...base, chunkIndex: 0, final: false, entries: [['JDoe', 'a@example.com']] })).toMatchObject({
       ok: true,
       data: { final: false, count: 1 },
     });
@@ -176,8 +176,8 @@ describe('uploadLookup', () => {
       chunkIndex: 1,
       final: true,
       entries: [
-        { from: 'asmith', to: 'b@example.com' },
-        { from: 'bwayne', to: 'c@example.com' },
+        ['asmith', 'b@example.com'],
+        ['bwayne', 'c@example.com'],
       ],
     });
     expect(final).toMatchObject({ ok: true, data: { kind: 'userMap', count: 3, final: true } });
@@ -190,7 +190,7 @@ describe('uploadLookup', () => {
   it('refuses a final chunk when the stored count differs', async () => {
     repo.getJob.mockResolvedValue(jobRecord());
     repo.countLookups.mockResolvedValue({ issueIdMap: 0, userMap: 2 });
-    expect(await call('uploadLookup', { ...base, chunkIndex: 0, final: true, entries: [{ from: 'a', to: 'b' }] })).toEqual({
+    expect(await call('uploadLookup', { ...base, chunkIndex: 0, final: true, entries: [['a', 'b']] })).toEqual({
       ok: false,
       error: 'LOOKUP_INCOMPLETE',
       detail: { expected: 3, received: 2 },
@@ -250,7 +250,7 @@ describe('logging (05-SECURITY T6)', () => {
     await call('createJob', { name: 'Risk', fileName: 'risk.csv', fileSha256: SHA, fileBytes: 1, header, rowCount: 35, source: 'ui' });
     await call('appendRows', { jobId: JOB, startRowNo: 1, rows });
     await call('finishUpload', { jobId: JOB, profile });
-    await call('uploadLookup', { jobId: JOB, kind: 'userMap', chunkIndex: 0, final: true, fileSha256: SHA, totalEntries: 1, entries: [{ from: 'jdoe', to: 'admin@example.com' }] });
+    await call('uploadLookup', { jobId: JOB, kind: 'userMap', chunkIndex: 0, final: true, fileSha256: SHA, totalEntries: 1, entries: [['jdoe', 'admin@example.com']] });
     await call('adminEmail', {});
     expect(logs.length).toBeGreaterThan(0);
     const all = logs.join('\n');
