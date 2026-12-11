@@ -8,8 +8,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "check": "npm run typecheck && npm run lint && npm run test && npm --prefix static/admin run typecheck",
-    "build:ui": "npm --prefix static/admin run build"
+    "check": "npm run typecheck && npm run lint && npm run coverage && npm --prefix static/admin run typecheck",
+    "build:ui": "npm --prefix static/admin run build",
+    "coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@forge/api": "8.5.1",
@@ -21,6 +22,7 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "26.6.11",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.16.0",
     "globals": "17.15.0",
     "typescript": "6.0.3",
