@@ -20,13 +20,14 @@ function TypeCell({ column }: { column: ColumnProfile }) {
 
 const HEAD = {
   cells: [
-    { key: 'column', content: 'Column' },
-    { key: 'type', content: 'Type' },
-    { key: 'empty', content: 'Empty' },
-    { key: 'distinct', content: 'Distinct' },
-    { key: 'bad', content: "Don't fit type" },
-    { key: 'top', content: 'Top values' },
-    { key: 'samples', content: 'Samples' },
+    // Widths are percentages; values (up to 50 characters) get the room.
+    { key: 'column', content: 'Column', width: 13 },
+    { key: 'type', content: 'Type', width: 11 },
+    { key: 'empty', content: 'Empty', width: 9 },
+    { key: 'distinct', content: 'Distinct', width: 7 },
+    { key: 'bad', content: "Don't fit type", width: 8 },
+    { key: 'top', content: 'Top values', width: 28 },
+    { key: 'samples', content: 'Samples', width: 24 },
   ],
 };
 
@@ -48,14 +49,14 @@ export function ProfileTable({ profile }: { profile: Profile }) {
         content: (
           <ul style={{ margin: 0, paddingLeft: 16 }}>
             {c.top.map((t) => (
-              <li key={t.value}>
+              <li key={t.value} style={{ overflowWrap: 'anywhere' }}>
                 {t.value} <small>×{t.count}</small>
               </li>
             ))}
           </ul>
         ),
       },
-      { key: 'samples', content: c.samples.join(' · ') },
+      { key: 'samples', content: <span style={{ overflowWrap: 'anywhere' }}>{c.samples.join(' · ')}</span> },
     ],
   }));
   return (

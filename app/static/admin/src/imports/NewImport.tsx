@@ -32,6 +32,8 @@ export function NewImport({ onCreated }: { onCreated: (job: JobDetail) => void }
   const [busy, setBusy] = useState(false);
   const [askEmail, setAskEmail] = useState(false);
   const [email, setEmail] = useState('');
+  /** Changing the key remounts the file input, which clears the chosen file after an upload. */
+  const [inputKey, setInputKey] = useState(0);
 
   const read = async (next: File, nextDelimiter: Delimiter) => {
     setErrors([]);
@@ -63,6 +65,7 @@ export function NewImport({ onCreated }: { onCreated: (job: JobDetail) => void }
       setFile(null);
       setCsv(null);
       setName('');
+      setInputKey((k) => k + 1);
       setAskEmail(false);
       onCreated(job);
     } catch (error) {
@@ -104,7 +107,7 @@ export function NewImport({ onCreated }: { onCreated: (job: JobDetail) => void }
       <Heading size="small">New import</Heading>
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center' }}>
         <label htmlFor="csv-file">CSV export: </label>
-        <input id="csv-file" type="file" accept=".csv,text/csv" disabled={busy} onChange={onFile} />
+        <input key={inputKey} id="csv-file" type="file" accept=".csv,text/csv" disabled={busy} onChange={onFile} />
         <label htmlFor="csv-delimiter">Delimiter: </label>
         <select id="csv-delimiter" value={delimiter} disabled={busy} onChange={onDelimiter}>
           {DELIMITERS.map((d) => (
