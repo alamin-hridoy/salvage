@@ -1,16 +1,34 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({
-  assertAdmin: vi.fn(),
-  schemaReady: vi.fn(),
-  insertAudit: vi.fn(),
-  countAudit: vi.fn(),
-  push: vi.fn(),
-}));
+const { mocks, repoMocks } = vi.hoisted(() => {
+  const repoMocks = {
+    insertAudit: vi.fn(),
+    countAudit: vi.fn(),
+    insertJob: vi.fn(),
+    getJob: vi.fn(),
+    listJobs: vi.fn(),
+    setProfile: vi.fn(),
+    insertRows: vi.fn(),
+    countRows: vi.fn(),
+    clearLookup: vi.fn(),
+    insertLookups: vi.fn(),
+    countLookups: vi.fn(),
+    deleteJobData: vi.fn(),
+  };
+  const mocks = {
+    assertAdmin: vi.fn(),
+    schemaReady: vi.fn(),
+    myEmail: vi.fn(),
+    push: vi.fn(),
+    ...repoMocks,
+  };
+  return { mocks, repoMocks };
+});
 
 vi.mock('../src/adapters/jira/permissions', () => ({ assertAdmin: mocks.assertAdmin }));
 vi.mock('../src/adapters/store/migrations', () => ({ schemaReady: mocks.schemaReady }));
-vi.mock('../src/adapters/store/repos', () => ({ insertAudit: mocks.insertAudit, countAudit: mocks.countAudit }));
+vi.mock('../src/adapters/store/repos', () => repoMocks);
+vi.mock('../src/adapters/jira/users', () => ({ myEmail: mocks.myEmail }));
 vi.mock('@forge/events', () => ({
   Queue: class {
     push = mocks.push;
@@ -54,7 +72,21 @@ beforeEach(() => {
 
 describe('guard table: every resolver and action', () => {
   it('covers the known entry points', () => {
-    expect(entries.map((e) => e.name)).toEqual(expect.arrayContaining(['resolver hello', 'resolver ping', 'action list-imports']));
+    expect(entries.map((e) => e.name)).toEqual(
+      expect.arrayContaining([
+        'resolver hello',
+        'resolver ping',
+        'resolver createJob',
+        'resolver appendRows',
+        'resolver finishUpload',
+        'resolver uploadLookup',
+        'resolver listJobs',
+        'resolver getJob',
+        'resolver deleteJob',
+        'resolver adminEmail',
+        'action list-imports',
+      ]),
+    );
   });
 
   describe.each(entries)('$name', (entry) => {
@@ -62,8 +94,8 @@ describe('guard table: every resolver and action', () => {
       mocks.assertAdmin.mockRejectedValue(Object.assign(new Error('no'), { code: 'FORBIDDEN' }));
       expect(await entry.call()).toEqual(entry.forbidden);
       expect(mocks.schemaReady).not.toHaveBeenCalled();
-      expect(mocks.insertAudit).not.toHaveBeenCalled();
-      expect(mocks.countAudit).not.toHaveBeenCalled();
+      for (const repo of Object.values(repoMocks)) expect(repo).not.toHaveBeenCalled();
+      expect(mocks.myEmail).not.toHaveBeenCalled();
       expect(mocks.push).not.toHaveBeenCalled();
     });
 
@@ -82,7 +114,7 @@ describe('guard table: every resolver and action', () => {
       expect(await entry.call()).toEqual(entry.notReady);
       expect(mocks.push).toHaveBeenCalledTimes(1);
       expect(mocks.push).toHaveBeenCalledWith({ body: { kind: 'migrate' }, concurrency: { key: 'salvage-migrate', limit: 1 } });
-      expect(mocks.insertAudit).not.toHaveBeenCalled();
+      for (const repo of Object.values(repoMocks)) expect(repo).not.toHaveBeenCalled();
     });
 
     it('still answers schemaReady:false if queueing the migration fails', async () => {
