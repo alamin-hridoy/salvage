@@ -1,22 +1,51 @@
-import type { AsyncEvent } from '@forge/events';
+import { InvocationError, InvocationErrorCode, type AsyncEvent } from '@forge/events';
+import { RateLimitedError } from '../adapters/jira/client';
+import { errorCode } from '../core/errors';
 import { log } from '../core/log';
 import { parseRunnerEvent } from '../core/runner/events';
 import { runMigrations } from '../adapters/store/migrations';
+import { failRun, processRun } from './run';
+
+/** Docs give 4 retries for app errors in one place and "until the window ends" in another, so stop before either. */
+export const MAX_RETRIES = 3;
+
+/** Runs or resumes a run. A failure is retried from the stored position; the last one marks the run FAILED. */
+async function continueRun(runId: string, retryCount: number): Promise<InvocationError | undefined> {
+  try {
+    await processRun(runId);
+    return undefined;
+  } catch (error) {
+    log('run_interrupted', { runId, code: errorCode(error), attempt: retryCount + 1 });
+    if (retryCount >= MAX_RETRIES) {
+      await failRun(runId, errorCode(error));
+      return undefined;
+    }
+    if (error instanceof RateLimitedError) {
+      return new InvocationError({
+        retryAfter: Math.min(900, error.retryAfterSeconds),
+        retryReason: InvocationErrorCode.FUNCTION_UPSTREAM_RATE_LIMITED,
+      });
+    }
+    throw error;
+  }
+}
 
 /** Queue consumer for `salvage-runs` (function `runner`, timeoutSeconds 900, consumer-only). */
-export async function handler(event: AsyncEvent): Promise<void> {
+export async function handler(event: AsyncEvent): Promise<InvocationError | undefined> {
   const parsed = parseRunnerEvent(event.body);
   if (parsed === null) {
     // Malformed events are dropped, not retried: retrying can't fix them.
     log('runner_event_rejected', { queueJobId: event.jobId });
-    return;
+    return undefined;
   }
   switch (parsed.kind) {
     case 'migrate':
       await runMigrations();
-      return;
+      return undefined;
     case 'ping':
       log('runner_ping', { runId: parsed.runId, queueJobId: event.jobId });
-      return;
+      return undefined;
+    case 'run':
+      return continueRun(parsed.runId, event.retryContext?.retryCount ?? 0);
   }
 }

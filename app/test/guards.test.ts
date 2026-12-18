@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mocks, repoMocks } = vi.hoisted(() => {
+const { mocks, repoMocks, runRepoMocks, mappingRepoMocks, jiraMocks } = vi.hoisted(() => {
   const repoMocks = {
     insertAudit: vi.fn(),
     countAudit: vi.fn(),
@@ -15,19 +15,32 @@ const { mocks, repoMocks } = vi.hoisted(() => {
     countLookups: vi.fn(),
     deleteJobData: vi.fn(),
   };
+  const fns = (...names: string[]) => Object.fromEntries(names.map((name) => [name, vi.fn()]));
+  const runRepoMocks = fns(
+    'insertRun', 'getRun', 'getRunFields', 'listRuns', 'hasActiveRun', 'finishRun', 'advanceRun', 'readRows', 'readLookups',
+    'writeCells', 'duplicateGroups', 'markGroup', 'countCells', 'countIssuesToChange', 'listCells',
+  );
+  const mappingRepoMocks = fns('getMapping', 'saveDraft', 'approve', 'getMappingVersion', 'lastApproved');
+  const jiraMocks = fns('listFields', 'readSnapshots');
   const mocks = {
     assertAdmin: vi.fn(),
     schemaReady: vi.fn(),
     myEmail: vi.fn(),
     push: vi.fn(),
     ...repoMocks,
+    ...runRepoMocks,
+    ...mappingRepoMocks,
+    ...jiraMocks,
   };
-  return { mocks, repoMocks };
+  return { mocks, repoMocks, runRepoMocks, mappingRepoMocks, jiraMocks };
 });
 
 vi.mock('../src/adapters/jira/permissions', () => ({ assertAdmin: mocks.assertAdmin }));
 vi.mock('../src/adapters/store/migrations', () => ({ schemaReady: mocks.schemaReady }));
 vi.mock('../src/adapters/store/repos', () => repoMocks);
+vi.mock('../src/adapters/store/run-repo', () => runRepoMocks);
+vi.mock('../src/adapters/store/mapping-repo', () => mappingRepoMocks);
+vi.mock('../src/adapters/jira/fields', () => jiraMocks);
 vi.mock('../src/adapters/jira/users', () => ({ myEmail: mocks.myEmail }));
 vi.mock('@forge/events', () => ({
   Queue: class {
@@ -38,6 +51,7 @@ vi.mock('@forge/events', () => ({
 import { resolverHandlers } from '../src/resolvers/handlers';
 import { actionHandlers, ADMIN_ONLY_REPLY, NOT_READY_REPLY } from '../src/rovo/actions';
 
+const everyEdge = { ...repoMocks, ...runRepoMocks, ...mappingRepoMocks, ...jiraMocks };
 const ACCOUNT_ID = 'acc-secret-123';
 
 interface Entry {
@@ -71,9 +85,10 @@ beforeEach(() => {
 });
 
 describe('guard table: every resolver and action', () => {
-  it('covers the known entry points', () => {
-    expect(entries.map((e) => e.name)).toEqual(
-      expect.arrayContaining([
+  // An exact list: adding a resolver or an action means adding it here, on purpose.
+  it('covers exactly the known entry points', () => {
+    expect(entries.map((e) => e.name).sort()).toEqual(
+      [
         'resolver hello',
         'resolver ping',
         'resolver createJob',
@@ -84,8 +99,20 @@ describe('guard table: every resolver and action', () => {
         'resolver getJob',
         'resolver deleteJob',
         'resolver adminEmail',
+        'resolver listFields',
+        'resolver getFieldOptions',
+        'resolver suggestMapping',
+        'resolver getMapping',
+        'resolver saveDraftMapping',
+        'resolver approveMapping',
+        'resolver startRun',
+        'resolver listRuns',
+        'resolver getRun',
+        'resolver getRunReport',
+        'resolver getRunCells',
+        'resolver cancelRun',
         'action list-imports',
-      ]),
+      ].sort(),
     );
   });
 
@@ -94,7 +121,7 @@ describe('guard table: every resolver and action', () => {
       mocks.assertAdmin.mockRejectedValue(Object.assign(new Error('no'), { code: 'FORBIDDEN' }));
       expect(await entry.call()).toEqual(entry.forbidden);
       expect(mocks.schemaReady).not.toHaveBeenCalled();
-      for (const repo of Object.values(repoMocks)) expect(repo).not.toHaveBeenCalled();
+      for (const edge of Object.values(everyEdge)) expect(edge).not.toHaveBeenCalled();
       expect(mocks.myEmail).not.toHaveBeenCalled();
       expect(mocks.push).not.toHaveBeenCalled();
     });
@@ -114,7 +141,7 @@ describe('guard table: every resolver and action', () => {
       expect(await entry.call()).toEqual(entry.notReady);
       expect(mocks.push).toHaveBeenCalledTimes(1);
       expect(mocks.push).toHaveBeenCalledWith({ body: { kind: 'migrate' }, concurrency: { key: 'salvage-migrate', limit: 1 } });
-      for (const repo of Object.values(repoMocks)) expect(repo).not.toHaveBeenCalled();
+      for (const edge of Object.values(everyEdge)) expect(edge).not.toHaveBeenCalled();
     });
 
     it('still answers schemaReady:false if queueing the migration fails', async () => {

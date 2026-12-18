@@ -63,6 +63,59 @@ export const MIGRATIONS: readonly Migration[] = [
   PRIMARY KEY (job_id, kind, from_value)
 )`,
   },
+  {
+    name: 'v005_create_mapping_versions',
+    ddl: `CREATE TABLE IF NOT EXISTS mapping_versions (
+  job_id VARCHAR(36) NOT NULL,
+  mapping_hash CHAR(64) NOT NULL,
+  mapping_json MEDIUMTEXT NOT NULL,
+  approved_by VARCHAR(128) NOT NULL,
+  approved_at DATETIME NOT NULL,
+  PRIMARY KEY (job_id, mapping_hash)
+)`,
+  },
+  {
+    name: 'v006_create_runs',
+    ddl: `CREATE TABLE IF NOT EXISTS runs (
+  id VARCHAR(36) PRIMARY KEY,
+  job_id VARCHAR(36) NOT NULL,
+  kind VARCHAR(16) NOT NULL,
+  parent_run_id VARCHAR(36) NULL,
+  status VARCHAR(16) NOT NULL,
+  mapping_hash CHAR(64) NOT NULL,
+  file_sha256 CHAR(64) NOT NULL,
+  fields_json MEDIUMTEXT NOT NULL,
+  row_count INT NOT NULL,
+  cursor_row INT NOT NULL DEFAULT 0,
+  counts_json TEXT NULL,
+  error_code VARCHAR(64) NULL,
+  started_by VARCHAR(128) NOT NULL,
+  started_at DATETIME NOT NULL,
+  finished_at DATETIME NULL,
+  INDEX idx_runs_job (job_id, started_at)
+)`,
+  },
+  {
+    name: 'v007_create_cells',
+    ddl: `CREATE TABLE IF NOT EXISTS cells (
+  run_id VARCHAR(36) NOT NULL,
+  row_no INT NOT NULL,
+  target_idx INT NOT NULL,
+  issue_id VARCHAR(32) NULL,
+  issue_key VARCHAR(255) NULL,
+  status VARCHAR(16) NOT NULL,
+  code VARCHAR(48) NULL,
+  detail VARCHAR(300) NULL,
+  before_json MEDIUMTEXT NULL,
+  after_json MEDIUMTEXT NULL,
+  before_text VARCHAR(255) NULL,
+  after_text VARCHAR(255) NULL,
+  after_hash CHAR(64) NULL,
+  PRIMARY KEY (run_id, row_no, target_idx),
+  INDEX idx_cells_status (run_id, status, code),
+  INDEX idx_cells_issue (run_id, issue_id, target_idx)
+)`,
+  },
 ];
 
 let enqueued = false;

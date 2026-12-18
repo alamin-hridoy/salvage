@@ -2,6 +2,8 @@ import api, { route } from '@forge/api';
 import { z } from 'zod';
 import { EMAIL_RE } from '../../core/csv/profile';
 import { log } from '../../core/log';
+import type { UserLookup } from '../../core/transform/transform';
+import type { JiraClient } from './client';
 
 const Myself = z.object({ emailAddress: z.string().nullish() });
 
@@ -21,4 +23,29 @@ export async function myEmail(): Promise<string | null> {
   const ok = typeof email === 'string' && EMAIL_RE.test(email);
   log('myself_read', { ok });
   return ok ? email : null;
+}
+
+const Users = z.array(
+  z.object({
+    accountId: z.string(),
+    accountType: z.string().optional(),
+    active: z.boolean().optional(),
+    displayName: z.string().optional(),
+    emailAddress: z.string().nullish(),
+  }),
+);
+
+/**
+ * Email → account (SPEC §4 `user`). Jira's search also matches name and email prefixes, so a visible
+ * email must be identical. If the profile hides the email, a single match is accepted.
+ */
+export async function findUser(client: JiraClient, email: string): Promise<UserLookup> {
+  const users = await client.get(route`/rest/api/3/user/search?query=${email}&maxResults=20`, Users);
+  const people = users.filter((u) => u.active !== false && (u.accountType ?? 'atlassian') === 'atlassian');
+  const exact = people.filter((u) => u.emailAddress?.toLowerCase() === email.toLowerCase());
+  const matches = exact.length > 0 ? exact : people.filter((u) => (u.emailAddress ?? '') === '');
+  const [only] = matches;
+  if (only === undefined) return { kind: 'unknown' };
+  if (matches.length > 1) return { kind: 'ambiguous' };
+  return { kind: 'found', accountId: only.accountId, displayName: only.displayName ?? 'user' };
 }

@@ -6,6 +6,8 @@ import { pushPing } from '../runner/queue';
 import type { HelloData, PingData } from '../shared/resolver-types';
 import { guarded, type Handler } from './guarded';
 import { jobResolvers } from './jobs';
+import { mappingResolvers } from './mapping';
+import { runResolvers } from './runs';
 
 const hello = guarded<HelloData>('hello', () => Promise.resolve({ message: 'Hello from Salvage.' }));
 
@@ -28,4 +30,10 @@ const ping = guarded<PingData>('ping', async (request) => {
 });
 
 /** Every resolver the Custom UI can call. The guard table test iterates this map. */
-export const resolverHandlers: Readonly<Record<string, Handler<unknown>>> = { hello, ping, ...jobResolvers };
+export const resolverHandlers: Readonly<Record<string, Handler<unknown>>> = {
+  hello,
+  ping,
+  ...jobResolvers,
+  ...mappingResolvers,
+  ...runResolvers,
+};

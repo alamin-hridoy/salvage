@@ -68,3 +68,8 @@ permissions:
   scopes:
     - read:jira-work
     - read:jira-user
+    # Read-only access to field contexts and options (FORGE-NOTES V10, V12). The classic scope for
+    # these calls, manage:jira-configuration, could also change Jira's configuration.
+    - read:field:jira
+    - read:custom-field-contextual-configuration:jira
+    - read:field.option:jira

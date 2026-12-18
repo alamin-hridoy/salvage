@@ -1,4 +1,5 @@
 import type { Request } from '@forge/resolver';
+import { JiraError, RateLimitedError } from '../adapters/jira/client';
 import { errorCode } from '../core/errors';
 import { log } from '../core/log';
 import { guard } from '../guard';
@@ -31,6 +32,8 @@ export function guarded<T>(entry: string, body: (request: Request) => Promise<T>
         return error.detail === undefined ? { ok: false, error: error.error } : { ok: false, error: error.error, detail: error.detail };
       }
       log('resolver_failed', { entry, code: errorCode(error) });
+      if (error instanceof JiraError) return { ok: false, error: 'JIRA_UNAVAILABLE', detail: { received: error.status } };
+      if (error instanceof RateLimitedError) return { ok: false, error: 'JIRA_UNAVAILABLE', detail: { received: 429 } };
       return { ok: false, error: 'INTERNAL' };
     }
   };

@@ -12,6 +12,11 @@ describe('parseRunnerEvent', () => {
     expect(parseRunnerEvent({ kind: 'ping', runId: RUN_ID })).toEqual({ kind: 'ping', runId: RUN_ID });
   });
 
+  it('accepts run with a UUID runId and nothing else', () => {
+    expect(parseRunnerEvent({ kind: 'run', runId: RUN_ID })).toEqual({ kind: 'run', runId: RUN_ID });
+    expect(parseRunnerEvent({ kind: 'run', runId: RUN_ID, cursor: 5 })).toBeNull();
+  });
+
   it.each([
     ['unknown kind', { kind: 'apply' }],
     ['ping without runId', { kind: 'ping' }],

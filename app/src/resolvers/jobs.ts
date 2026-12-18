@@ -1,25 +1,18 @@
 import { randomUUID } from 'node:crypto';
-import type { Request } from '@forge/resolver';
-import type { z } from 'zod';
 import { myEmail } from '../adapters/jira/users';
 import {
   clearLookup,
   countLookups,
   countRows,
   deleteJobData,
-  getJob,
-  insertAudit,
   insertJob,
   insertLookups,
   insertRows,
   listJobs,
   setProfile,
-  type AuditAction,
-  type AuditDetails,
   type JobRecord,
   type JobSummaryRecord,
 } from '../adapters/store/repos';
-import { actorAccountId } from '../core/auth/context';
 import { validateHeader } from '../core/csv/header';
 import {
   AppendRowsInput,
@@ -41,27 +34,8 @@ import type {
   JobSummary,
   UploadLookupData,
 } from '../shared/resolver-types';
+import { actor, audit, parse, requireJob } from './common';
 import { guarded, ResolverFailure, type Handler } from './guarded';
-
-function parse<S extends z.ZodType>(schema: S, payload: unknown): z.infer<S> {
-  const result = schema.safeParse(payload);
-  if (!result.success) throw new ResolverFailure('INVALID_INPUT');
-  return result.data;
-}
-
-async function requireJob(jobId: string): Promise<JobRecord> {
-  const job = await getJob(jobId);
-  if (job === null) throw new ResolverFailure('NOT_FOUND');
-  return job;
-}
-
-function actor(request: Request): string {
-  return actorAccountId(request.context) ?? 'unknown';
-}
-
-async function audit(request: Request, action: AuditAction, jobId: string, details: AuditDetails): Promise<void> {
-  await insertAudit({ id: randomUUID(), at: new Date(), actor: actor(request), action, jobId, runId: null, details });
-}
 
 function summary(job: JobSummaryRecord): JobSummary {
   return {
@@ -70,6 +44,7 @@ function summary(job: JobSummaryRecord): JobSummary {
     status: job.status,
     fileName: job.fileName,
     rowCount: job.rowCount,
+    mappingState: job.mappingState === 'DRAFT' || job.mappingState === 'APPROVED' ? job.mappingState : null,
     createdAt: job.createdAt.toISOString(),
     updatedAt: job.updatedAt.toISOString(),
   };
@@ -181,6 +156,7 @@ const deleteJob = guarded<DeleteJobData>('deleteJob', async (request) => {
   await audit(request, 'JOB_DELETED', job.id, {
     rowCount: removed.rows,
     lookupCount: removed.lookups,
+    runCount: removed.runs,
     fileSha256: job.fileSha256,
   });
   log('job_deleted', { jobId: job.id, count: removed.rows });

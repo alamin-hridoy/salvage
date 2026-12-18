@@ -34,16 +34,16 @@ import {
   clearLookup,
   countLookups,
   countRows,
-  DELETE_BATCH_ROWS,
   deleteJobData,
   getJob,
-  INSERT_BATCH_ROWS,
   insertJob,
   insertLookups,
   insertRows,
   listJobs,
   setProfile,
 } from '../../../src/adapters/store/repos';
+
+import { DELETE_BATCH_ROWS, INSERT_BATCH_BYTES, INSERT_BATCH_ROWS, insertBatches } from '../../../src/adapters/store/sql-helpers';
 
 const JOB = '3f1c2a8e-6b5d-4c1e-9a7f-2b3c4d5e6f70';
 const placeholders = (query: string) => (query.match(/\?/g) ?? []).length;
@@ -82,6 +82,7 @@ describe('jobs', () => {
           file_sha256: 'f'.repeat(64),
           header_json: '["issue_id"]',
           row_count: '35',
+          mapping_state: 'DRAFT',
           profile_json: '{}',
           created_by: 'acct',
           created_at: '2026-12-11 08:00:00',
@@ -90,7 +91,7 @@ describe('jobs', () => {
       ],
     });
     const job = await getJob(JOB);
-    expect(job).toMatchObject({ header: ['issue_id'], rowCount: 35, status: 'PROFILED', profileJson: '{}' });
+    expect(job).toMatchObject({ header: ['issue_id'], rowCount: 35, status: 'PROFILED', mappingState: 'DRAFT', profileJson: '{}' });
     expect(job?.updatedAt.toISOString()).toBe('2026-12-11T08:05:00.000Z');
     expect(calls[0]?.params).toEqual([JOB]);
   });
@@ -135,6 +136,12 @@ describe('source rows', () => {
     expect(calls[2]?.params[1]).toBe(INSERT_BATCH_ROWS * 2 + 1);
   });
 
+  it('also ends a batch before it gets too large for one request', () => {
+    const big = 'x'.repeat(INSERT_BATCH_BYTES / 2);
+    expect(insertBatches([[big], [big], [big]]).map((b) => b.length)).toEqual([1, 1, 1]);
+    expect(insertBatches([])).toEqual([]);
+  });
+
   it('counts rows (BIGINT comes back as a string)', async () => {
     results.push({ rows: [{ n: '35' }] });
     expect(await countRows(JOB)).toBe(35);
@@ -163,10 +170,15 @@ describe('lookups', () => {
 });
 
 describe('deleteJobData', () => {
-  it('deletes rows, then lookups, then the job, and never touches audit', async () => {
-    results.push({ rows: { affectedRows: 35 } }, { rows: { affectedRows: 36 } }, { rows: { affectedRows: 1 } });
-    expect(await deleteJobData(JOB)).toEqual({ rows: 35, lookups: 36 });
+  it('deletes plans, runs, mappings, rows and lookups, then the job, and never touches audit', async () => {
+    const none = { rows: { affectedRows: 0 } };
+    results.push({ rows: [{ id: 'run-1' }] }, { rows: { affectedRows: 245 } }, none, none, { rows: { affectedRows: 35 } }, { rows: { affectedRows: 36 } }, { rows: { affectedRows: 1 } });
+    expect(await deleteJobData(JOB)).toEqual({ rows: 35, lookups: 36, runs: 1 });
     expect(calls.map((c) => c.query)).toEqual([
+      'SELECT id FROM runs WHERE job_id = ?',
+      `DELETE FROM cells WHERE run_id = ? LIMIT ${DELETE_BATCH_ROWS}`,
+      `DELETE FROM runs WHERE job_id = ? LIMIT ${DELETE_BATCH_ROWS}`,
+      `DELETE FROM mapping_versions WHERE job_id = ? LIMIT ${DELETE_BATCH_ROWS}`,
       `DELETE FROM source_rows WHERE job_id = ? LIMIT ${DELETE_BATCH_ROWS}`,
       `DELETE FROM lookups WHERE job_id = ? LIMIT ${DELETE_BATCH_ROWS}`,
       'DELETE FROM jobs WHERE id = ?',

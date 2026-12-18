@@ -87,6 +87,18 @@ function describeApiError(error: ApiError): string {
       return 'The column profile did not match the stored rows. Delete this import and upload the file again.';
     case 'LOOKUP_INCOMPLETE':
       return `Only ${d?.received ?? '?'} of ${d?.expected ?? '?'} map rows were stored. Upload the map again.`;
+    case 'JIRA_UNAVAILABLE':
+      return d?.received === 401 || d?.received === 403
+        ? "Jira didn't let Salvage read the field settings. Ask a site admin to approve the app's latest permissions, then try again."
+        : `Jira didn't answer as expected${d?.received === undefined ? '' : ` (HTTP ${d.received})`}. Wait a minute, then try again.`;
+    case 'NOT_APPROVED':
+      return 'Approve the mapping before you start a dry run.';
+    case 'STALE_MAPPING':
+      return 'The mapping changed after you opened it. Reload it, then check it again.';
+    case 'MAPPING_INVALID':
+      return 'The mapping no longer fits this import or the Jira fields. Open the mapping, fix the problems and approve it again.';
+    case 'RUN_ACTIVE':
+      return 'A run is still in progress for this import. Wait for it to finish, or cancel it.';
     case 'INVALID_INPUT':
       return 'Salvage rejected the request. Reload the page and try again.';
     case 'INTERNAL':
