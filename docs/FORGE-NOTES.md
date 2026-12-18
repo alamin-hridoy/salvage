@@ -62,6 +62,26 @@ All URLs are under `https://developer.atlassian.com/platform/forge/`.
 | V23 | `GET /rest/api/3/myself` needs the classic scope **`read:jira-user`** (granular alternatives are Beta). Response field `emailAddress` "may be returned as null" depending on the user's privacy settings, so "Load demo data" needs a fallback (admin types the email). The operation is exempt from app access rules. Adding the scope means `forge install --upgrade` with consent. M3's user search needs the same scope. | REST v3 OpenAPI via forge MCP `get-api-required-scopes` + `fetch-api-operation` (getCurrentUser) |
 | V24 | Forge SQL bulk insert: Atlassian's own guidance is **one multi-row `INSERT … VALUES (?, ?), (?, ?)…`** with all values bound as parameters, because only one statement per request is allowed. In `@forge/sql` 4.0.11 `bindParams(...args)` is **variadic** (`sql-statement.d.ts`), so spread the flat array; the doc example passes an array. Request size limit 1 MiB still applies. | storage-reference/sql-migration-guide/ (part 6) ; limits-sql/ ; app/node_modules/@forge/sql/out/sql-statement.d.ts |
 
+## Verified for M2/M3 (2026-12-18, forge-docs MCP + the Jira REST v3 OpenAPI file)
+REST sources: `https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json` and forge MCP `fetch-api-operation` / `get-api-required-scopes`. "Spike" = still to prove on the demo site.
+
+| # | Fact | Source |
+|---|---|---|
+| V8 | The consumer `context` may carry a `principal`, but `asUser()` inside a queue consumer isn't documented. **We don't rely on it:** the runner uses `asApp()`, and anything that needs the admin is read in the resolver (ADR-010). | forge-docs async events |
+| V9 | `POST /rest/api/3/issue/bulkfetch`, scope `read:jira-work`. 100 issues per call (1,000 only under strict conditions). At most **5 property keys**. Issues that don't exist or aren't visible are simply **absent**; `issueErrors` lists reads that can be retried. A moved issue comes back under its new key. | REST v3 (bulkFetchIssues) |
+| V10 | `GET /field/{id}/context`, `/context/projectmapping`, `/context/issuetypemapping`. Classic scope `manage:jira-configuration`; granular read-only scopes (**Beta**): `read:field:jira`, `read:custom-field-contextual-configuration:jira`, `read:field.option:jira`. Atlassian recommends the classic one. **We chose the read-only scopes (2026-12-18).** Every call also needs the caller to have Administer Jira, so we call them asUser. A project can have several contexts, split by issue type (CHANGE-3082). *Spike: the Beta scopes.* | REST v3 ; Jira Cloud changelog |
+| V11 | `notifyUsers=false` on an issue edit needs Administer Jira or Administer Projects; otherwise "the request is ignored". *Spike in M4 as the app.* | REST v3 (editIssue) |
+| V12 | `GET /field/{id}/context/{contextId}/option`: 100 per page, each with `disabled`. `optionId` is set only on cascading children. | REST v3 (getOptionsForContext) |
+| V13 | Textarea custom fields, `description` and `environment` take ADF in v3. Smallest valid document: `{"version":1,"type":"doc","content":[]}`. *Spike: how Jira returns a saved document.* | ADF structure docs ; REST v3 |
+| V20 | Three limits: an hourly points quota, a per-second burst limit per endpoint, and a limit on writes per issue. A 429 carries `Retry-After` and `RateLimit-Reason`. | platform/rate-limiting |
+| V25 | Create a project: `POST /project` with `projectTemplateKey`. `com.pyxis.greenhopper.jira:gh-simplified-kanban-classic` is company-managed. Seed script only. | REST v3 (createProject) |
+| V26 | Create fields, contexts and options: `POST /field`, `POST /field/{id}/context`, `POST /field/{id}/context/{contextId}/option`. Seed script only. | REST v3 |
+| V27 | **Since April 2026 a field's global context can't be deleted or assigned to projects (CHANGE-3019).** It can still be limited to issue types with `PUT /field/{id}/context/{contextId}/issuetype`. The seed limits it to Epic and gives ACME its own context. | Jira Cloud changelog |
+| V28 | Show a field on a screen: `GET /screens`, `GET /screens/{id}/tabs`, `POST /screens/{id}/tabs/{tabId}/fields`. Issue edits don't check screens, so this is only so people can see the values. | REST v3 |
+| V29 | `GET /user/search`, scope `read:jira-user`. Needs "Browse users and groups", otherwise it returns an **empty list**, not an error. Active users only. Matches the start of the display name or email; `emailAddress` may be hidden. *Spike: as the app, in the consumer.* | REST v3 (findUsers) |
+| V30 | Async event retries: the docs disagree (at most 4, or until the retention window ends). A consumer can return `InvocationError` with `retryAfter` up to 900 s. A function timeout counts as an app error. **We count retries ourselves and mark the run FAILED after 3.** | forge-docs async events |
+| V31 | `GET /field` lists system and custom fields, scope `read:jira-work`. `scope.project` is set on fields that belong to one team-managed project. | REST v3 (getFields) |
+
 ## To verify in M0 (or the milestone that first needs it)
 | # | Question | How | Status |
 |---|---|---|---|
@@ -72,18 +92,18 @@ All URLs are under `https://developer.atlassian.com/platform/forge/`.
 | V5 | `rovo:agent` prompt as a file reference, and the `conversationStarters` property name | forge-docs rovo-agent | verified 2026-12-05 |
 | V6 | Valid `actionVerb` values (GET, CREATE, UPDATE, DELETE, TRIGGER?). Empty `inputs: {}` allowed? Input types allowed. | forge-docs rovo-action | verified 2026-12-05; empty `inputs` passes lint + deploy 2026-12-11 |
 | V7 | Do actions receive the invoking user's accountId, and is `api.asUser()` usable inside actions (for `assertAdmin`)? | forge-docs + spike | docs: accountId yes, asUser not excluded; spike pending |
-| V8 | Is `api.asUser()` usable inside a queue consumer? (ADR-004 assumes asApp, so this is only informational.) | forge-docs | open |
-| V9 | Bulk read: `POST /rest/api/3/issue/bulkfetch` (max 100, fields + properties params?). Fallback: `/rest/api/3/search/jql` with `fields` and `properties` | REST v3 docs | open |
-| V10 | Field context APIs: `/rest/api/3/field/{fieldId}/context`, `/context/projectmapping`, `/context/issuetypemapping` — scopes needed (classic `manage:jira-configuration` vs granular) and asApp access | REST v3 docs | open |
-| V11 | `notifyUsers=false` on issue edit as an app (asApp): allowed? | REST v3 issue edit docs | open |
-| V12 | Option listing for a field context: `/rest/api/3/field/{fieldId}/context/{contextId}/option` (paging, disabled flag) | REST v3 docs | open |
-| V13 | ADF requirement for textarea custom fields in v3 edits; minimal valid ADF doc | REST v3 docs | open |
+| V8 | Is `api.asUser()` usable inside a queue consumer? (ADR-004 assumes asApp, so this is only informational.) | forge-docs | verified (docs) 2026-12-18: undocumented, not used |
+| V9 | Bulk read: `POST /rest/api/3/issue/bulkfetch` (max 100, fields + properties params?). Fallback: `/rest/api/3/search/jql` with `fields` and `properties` | REST v3 docs | verified (docs) 2026-12-18 |
+| V10 | Field context APIs: `/rest/api/3/field/{fieldId}/context`, `/context/projectmapping`, `/context/issuetypemapping` — scopes needed (classic `manage:jira-configuration` vs granular) and asApp access | REST v3 docs | verified (docs) 2026-12-18; Beta-scope spike pending |
+| V11 | `notifyUsers=false` on issue edit as an app (asApp): allowed? | REST v3 issue edit docs | verified (docs) 2026-12-18; spike in M4 |
+| V12 | Option listing for a field context: `/rest/api/3/field/{fieldId}/context/{contextId}/option` (paging, disabled flag) | REST v3 docs | verified (docs) 2026-12-18 |
+| V13 | ADF requirement for textarea custom fields in v3 edits; minimal valid ADF doc | REST v3 docs | verified (docs) 2026-12-18; round-trip spike pending |
 | V14 | Scheduled trigger `interval: day` syntax | forge-docs | verified 2026-12-05 |
 | V15 | Runs on Atlassian eligibility check: CLI command (`forge eligibility`?) and the criteria | forge-docs | verified 2026-12-05 (early) |
 | V16 | How to produce the judges' installation link (developer console → Distribution, production environment) | forge-docs distribute | open |
 | V17 | Custom UI CSP: is papaparse (no workers) fine with the default CSP? Do we need `permissions.content.scripts`? | forge-docs custom-ui CSP | verified (docs) 2026-12-05; Atlaskit inline-style spike pending |
 | V18 | Does `mypermissions?permissions=ADMINISTER` asUser work inside resolvers and actions? | spike | docs: scope + response shape verified; spike pending |
 | V19 | Forge SQL maximum row size (TiDB txn-entry-size); keep `data_json` per row well under it | limits-sql | verified 2026-12-05: 6 MiB per row (see V3f) |
-| V20 | Jira app rate limiting model in late 2026 (points/cost based?) and headers to read | developer.atlassian.com rate-limiting | open |
+| V20 | Jira app rate limiting model in late 2026 (points/cost based?) and headers to read | developer.atlassian.com rate-limiting | verified (docs) 2026-12-18 |
 | V21 | Data Center: `entity_property.entity_name` value for issue properties ('IssueProperty'?) | Atlassian Data Center docs/KB | open |
 | V22 | Data Center: rule for the AO table prefix from the plugin key | Atlassian Data Center docs | open |

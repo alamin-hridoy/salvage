@@ -26,6 +26,7 @@ The admin page has five tabs: **Imports · Recipes · Lookup maps · Runs · Aud
    - `dcIssueId`: a column holds Data Center numeric issue IDs, translated through an **issue ID map** (lookup map kind `issueIdMap`).
    - `externalIssueId`: a column matches the "External issue ID" custom field that CSV import creates. Shown only if that field exists.
 4. **Mapping.** Each source column maps to one target, or is ignored. Each target has a transform (§4). The mapping is saved as DRAFT, by the UI or by Rovo. **Only an admin clicking "Approve mapping" makes it APPROVED.** Any edit after approval sets it back to DRAFT.
+   - **Suggest** fills in targets without an LLM: a close name match (Jaro-Winkler 0.88 or more), or all the column's words in exactly one compatible field name. Ties are left to the admin (ADR-010).
 5. **Dry run.** Allowed only with an APPROVED mapping (§5).
 6. **Apply.** Allowed only after a dry run of that exact mapping version and file hash (§6).
 7. **Rollback.** Allowed for an APPLY run (§7).
@@ -57,9 +58,12 @@ Every transform is a pure function `(raw: string, ctx) → { ok: value } | { err
 - `date`, `datetime`: explicit `format` (for example `dd/MM/yyyy` or `yyyy-MM-dd HH:mm:ss`) and `timezone` for datetimes. A wrong date (31/02) gives ERROR `BAD_DATE`.
 - `option`: matches the new field's option values (case-insensitive by default). An optional `optionMap {old: new}` is applied first. Unknown values give ERROR `UNKNOWN_OPTION`. Disabled options give ERROR `OPTION_DISABLED`.
 - `multiOption`: `delimiter` (default `;`), then `option` on each part.
+- `labels`: splits on `delimiter` (default `;`). A label with a space gives ERROR `BAD_LABEL`.
+- `url`: must start with `http://` or `https://`. Anything else gives `BAD_URL`.
 - `user`: the source is a username, user key or email.
   - Via the `userMap` lookup (`username,email`), then the email is resolved to an accountId with Jira user search.
-  - Results are cached per job. Unknown gives `UNKNOWN_USER`. Inactive or ambiguous gives `AMBIGUOUS_USER`.
+  - Picks the one active account whose visible email is identical. If emails are hidden, a single match counts.
+  - No active match gives `UNKNOWN_USER`. Several give `AMBIGUOUS_USER`. Jira search returns active accounts only, so an inactive user is `UNKNOWN_USER`.
 - `issueRef`: turns a Data Center issue ID or key into a Cloud key, via `issueIdMap`. Used for property values that point at other issues.
 - `boolean`: true/false, yes/no, 1/0, y/n. Anything else gives `BAD_BOOLEAN`.
 - `json`: the cell holds JSON, for property targets. Invalid JSON gives `BAD_JSON`.
@@ -72,7 +76,7 @@ Runs in the background queue. For each row:
 1. **Locate the issue.**
    - Missing map entry gives ERROR `NOT_IN_ID_MAP`.
    - An issue that doesn't exist or isn't visible gives ERROR `ISSUE_NOT_FOUND`.
-2. **Detect duplicates.** Several rows for the same (issue, target):
+2. **Detect duplicates**, once over the whole run after the last batch (ADR-010). Several rows for the same (issue, target):
    - Identical values: keep one and mark the others NOOP with code `DUPLICATE_SAME`.
    - Different values: every cell becomes CONFLICT `DUPLICATE_DIFFERENT`. Nothing is written for that issue+target until the admin removes the duplicates.
 3. **Transform** each mapped cell (§4).
@@ -89,6 +93,8 @@ The report shows:
 - "Download plan CSV".
 
 The same counts go to the Rovo action `get-dry-run-report`.
+
+The admin can cancel a dry run. It stops after the current batch.
 
 ## 6. Apply
 - **Before starting**, the admin confirms in a modal:

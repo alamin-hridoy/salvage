@@ -49,6 +49,8 @@ This is validated with zod in `app/src/core/mapping/schema.ts`. The UI, the Rovo
 - `fieldId` must exist on the site and its schema must be one of the supported types in SPEC §3. Each transform `type` must be compatible with the field type; there's a compatibility table in `core/mapping/compat.ts`.
 - `propertyKey` must match `^[a-zA-Z0-9._-]{1,255}$`, and `path` must match `^[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+){0,4}$`.
 - The `lookup` names must refer to lookup maps loaded on the job.
+- A mapping can use at most 5 different property keys (bulk fetch limit, FORGE-NOTES V9).
+- Two targets on one property can't overlap: neither may write the whole value, and neither path may contain the other.
 - **Hash:** `mappingHash` = sha256 of the canonical JSON (sorted keys). It's stored on every run.
 
 ## Lookup maps
@@ -60,7 +62,7 @@ Uploaded as CSVs with a fixed header:
 | `userMap` | `dc_user,email` | `dc_user` is a username or user key. From recipe `userMap`. |
 | `optionMap` | n/a | Inline in the mapping (`optionMap`). Usually small. |
 
-## Forge SQL tables (draft, finalised in M0/M1)
+## Forge SQL tables (as built through M3)
 These follow Forge SQL rules: no foreign keys and one statement per query. The `migrationRunner` applies the migrations. Check FORGE-NOTES for the exact API.
 
 ```sql
@@ -97,6 +99,15 @@ CREATE TABLE IF NOT EXISTS lookups (
   PRIMARY KEY (job_id, kind, from_value)
 );
 
+CREATE TABLE IF NOT EXISTS mapping_versions (   -- every approved mapping (ADR-010)
+  job_id VARCHAR(36) NOT NULL,
+  mapping_hash CHAR(64) NOT NULL,
+  mapping_json MEDIUMTEXT NOT NULL,
+  approved_by VARCHAR(128) NOT NULL,
+  approved_at DATETIME NOT NULL,
+  PRIMARY KEY (job_id, mapping_hash)
+);
+
 CREATE TABLE IF NOT EXISTS runs (
   id VARCHAR(36) PRIMARY KEY,
   job_id VARCHAR(36) NOT NULL,
@@ -105,13 +116,15 @@ CREATE TABLE IF NOT EXISTS runs (
   status VARCHAR(16) NOT NULL,           -- QUEUED | RUNNING | DONE | FAILED | CANCELLED
   mapping_hash CHAR(64) NOT NULL,
   file_sha256 CHAR(64) NOT NULL,
-  strict_mode BOOLEAN NOT NULL DEFAULT FALSE,
+  fields_json MEDIUMTEXT NOT NULL,       -- mapped fields, contexts and options when the run started
+  row_count INT NOT NULL,
   cursor_row INT NOT NULL DEFAULT 0,     -- resume point
-  counts_json TEXT NULL,
+  counts_json TEXT NULL,                 -- set when the run is DONE
+  error_code VARCHAR(64) NULL,           -- why a run FAILED
   started_by VARCHAR(128) NOT NULL,
   started_at DATETIME NOT NULL,
   finished_at DATETIME NULL,
-  INDEX idx_runs_job (job_id)
+  INDEX idx_runs_job (job_id, started_at)
 );
 
 CREATE TABLE IF NOT EXISTS cells (
@@ -119,14 +132,18 @@ CREATE TABLE IF NOT EXISTS cells (
   row_no INT NOT NULL,
   target_idx INT NOT NULL,
   issue_id VARCHAR(32) NULL,
-  issue_key VARCHAR(64) NULL,
+  issue_key VARCHAR(255) NULL,
   status VARCHAR(16) NOT NULL,
   code VARCHAR(48) NULL,
   detail VARCHAR(300) NULL,              -- no raw cell values longer than 50 chars
-  before_json TEXT NULL,                 -- write form
-  after_json TEXT NULL,                  -- write form
+  before_json MEDIUMTEXT NULL,           -- write form
+  after_json MEDIUMTEXT NULL,            -- write form
+  before_text VARCHAR(255) NULL,         -- short text for the table and the plan CSV
+  after_text VARCHAR(255) NULL,
+  after_hash CHAR(64) NULL,              -- finds duplicates without reading the values back
   PRIMARY KEY (run_id, row_no, target_idx),
-  INDEX idx_cells_status (run_id, status)
+  INDEX idx_cells_status (run_id, status, code),
+  INDEX idx_cells_issue (run_id, issue_id, target_idx)
 );
 
 CREATE TABLE IF NOT EXISTS audit (
@@ -161,6 +178,6 @@ CREATE TABLE IF NOT EXISTS audit (
 **Error codes:**
 - Locating the issue: `NOT_IN_ID_MAP`, `ISSUE_NOT_FOUND`.
 - Field: `FIELD_NOT_IN_CONTEXT`.
-- Value: `UNKNOWN_OPTION`, `OPTION_DISABLED`, `UNKNOWN_USER`, `AMBIGUOUS_USER`, `BAD_DATE`, `BAD_NUMBER`, `BAD_BOOLEAN`, `BAD_JSON`, `BAD_URL`, `TOO_LONG`.
+- Value: `UNKNOWN_OPTION`, `OPTION_DISABLED`, `UNKNOWN_USER`, `AMBIGUOUS_USER`, `BAD_DATE`, `BAD_NUMBER`, `BAD_BOOLEAN`, `BAD_JSON`, `BAD_URL`, `BAD_LABEL`, `TOO_LONG`.
 - Duplicates: `DUPLICATE_DIFFERENT`.
 - Writing: `JIRA_REJECTED`, `RATE_LIMITED_GAVE_UP`.

@@ -17,7 +17,7 @@ All the data here is invented. The story: Acme's Data Center site used a risk-re
   - `ACME`: company-managed, issues ACME-1 to ACME-30, type Task.
   - `OPS`: issue OPS-1.
 - **Custom fields:**
-  - **Risk level:** single select. Options Low, Medium, High, Severe. **Context: ACME only.**
+  - **Risk level:** single select. Options Low, Medium, High, Severe. **Context: ACME only.** Jira no longer lets anyone delete the global context (FORGE-NOTES V27), so the seed limits it to Epic. OPS-1 is a Task, so the field still doesn't apply to it.
   - **Risk owner:** single user picker. Global context.
   - **Review date:** date picker. Global.
   - **Risk score:** number. Global.
@@ -26,6 +26,12 @@ All the data here is invented. The story: Acme's Data Center site used a risk-re
   - ACME-1 Risk level = Low.
   - ACME-2 Risk score = 7.
   - Nothing else, and no issue properties.
+
+**To create this state** (laptop only, as a Jira admin, Node 22.18 or later):
+```
+JIRA_BASE_URL=https://your-site.atlassian.net JIRA_EMAIL=you@example.com JIRA_API_TOKEN=… node scripts/seed-demo.ts
+```
+It's safe to run again: it puts the demo fields back to the starting values. It stops if ACME or OPS exists under another name.
 
 ## Mapping the expectations assume
 Targets 0–6, as in `docs/03-DATA-MODEL.md`:

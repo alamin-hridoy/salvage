@@ -14,9 +14,11 @@ app/
       mapping/compat.ts        # field type <-> transform compatibility
       mapping/suggest.ts       # deterministic suggester (no LLM)
       mapping/validate.ts      # semantic validation against site fields + header
+      fields/field.ts          # supported field kinds, which context applies to an issue
       locate/locator.ts        # row -> issue reference
-      transform/*.ts           # one file per transform type
-      plan/plan.ts             # cell status, duplicates, NOOP comparison
+      transform/transform.ts   # every transform (dates and ADF in their own files)
+      plan/plan.ts             # cell status and NOOP comparison for a batch
+      plan/duplicates.ts       # verdict for rows that target the same cell (ADR-010)
       plan/normalize.ts        # Jira read form -> write form
       apply/drift.ts           # drift rules for apply and rollback
       recipes/*.ts             # SQL generator per dialect
@@ -29,9 +31,13 @@ app/
       jira/users.ts            # email -> accountId lookup with cache
       jira/permissions.ts      # assertAdmin(asUser)
       store/migrations.ts      # Forge SQL migrations: MIGRATIONS list, runMigrations() (consumer only), schemaReady() (ADR-007)
-      store/repos.ts           # jobs, rows, lookups, runs, cells, audit
+      store/repos.ts           # jobs, rows, lookups, audit
+      store/mapping-repo.ts    # draft and approved mappings
+      store/run-repo.ts        # runs and cells
     resolvers/index.ts         # Custom UI bridge (@forge/resolver)
+    resolvers/{jobs,mapping,runs}.ts  # one file per area
     runner/queue.ts            # push run work items
+    runner/run.ts              # one run, batch by batch
     runner/consumer.ts         # queue consumer: migrate | DRY_RUN | APPLY | ROLLBACK batches
     runner/lifecycle.ts        # install/upgrade trigger -> push a migrate event (ADR-007)
     runner/purge.ts            # scheduled retention purge
@@ -136,7 +142,9 @@ permissions:
     - write:jira-work
     - read:jira-user
     - storage:app
-    # field contexts may need manage:jira-configuration or granular scopes; verify in M0
+    - read:field:jira                   # field contexts and options, read-only (V10)
+    - read:custom-field-contextual-configuration:jira
+    - read:field.option:jira
 ```
 
 ## Rovo actions
@@ -167,13 +175,14 @@ All inputs are strings or numbers. Every output is a short JSON string, under 8 
 3. The server profiles the job: in-process for small files, or through the queue past 5,000 rows.
 
 **Dry run**
-1. `startRun(DRY_RUN)` creates a run, pushes events of `{runId, fromRow, toRow}` batches of 500 rows, and writes an audit line.
-2. The consumer, for each batch:
+1. `startRun(DRY_RUN)` checks the approved mapping still fits, reads the mapped fields as the admin and stores them with the run (ADR-010). Then it pushes one `{kind: "run", runId}` event with `concurrency: {key: "salvage-run", limit: 1}` and writes an audit line.
+2. The consumer works through batches of 500 rows, in order from `cursor_row`. For each batch it:
    - Loads the rows, lookups and mapping.
    - Locates issues, via the ID map and then a bulk fetch with the target fields and properties.
    - Transforms the cells, plans them (NOOP, OK, ERROR…) and writes the cells.
-   - Updates `cursor_row` and counts.
-3. When the last batch finishes, it sets DONE.
+   - Moves `cursor_row` forward once the cells are stored, so a repeated event continues where the last one stopped.
+3. After 10 minutes it pushes a new event and stops. If Jira rate-limits it for long, it asks the queue to retry later.
+4. After the last batch it resolves duplicates, stores the counts and sets DONE.
 
 **Apply**
 1. `startRun(APPLY)` checks the parent DRY_RUN has the same `mapping_hash` and `file_sha256`.
@@ -197,3 +206,6 @@ These are in `DECISIONS.md`:
 - ADR-005: No LLM inside the app (Runs on Atlassian, cost, judges' sites).
 - ADR-006: An empty cell means "leave unchanged" by default.
 - ADR-007: Migrations run in the queue consumer: an install/upgrade trigger plus a schemaReady check in every resolver, with concurrency key `salvage-migrate` limited to 1.
+- ADR-008: Scope cuts for the deadline.
+- ADR-009: The browser computes the column profile.
+- ADR-010: How mapping and the dry run work (suggester rule, duplicates over the whole run, stored field details, mapping versions).

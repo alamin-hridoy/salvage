@@ -86,3 +86,22 @@
 - The profile is advisory (display and mapping suggestions). The dry run always reads the stored rows, so a wrong profile can't change what gets written.
 - One pure profiler, shared by the UI build and the tests.
 
+
+## ADR-010 — How mapping and the dry run work (2026-12-18)
+**Context:** building M2 and M3 showed four places where the design didn't hold.
+- Jaro-Winkler at 0.88 alone maps only 2 of the 5 fixture fields (`score` against "Risk score" is too far apart).
+- A run works in batches of 500 rows, and duplicate rows can sit in different batches.
+- Reading field contexts needs an admin (FORGE-NOTES V10), and the queue consumer has no user (V8).
+- `jobs.mapping_json` holds only the latest mapping, so an edit would lose the version a run used.
+
+**Decision:**
+1. **Suggester:** a column also matches a field when all its words appear in exactly one compatible field name. A tie suggests nothing.
+2. **Duplicates** are resolved once, over the whole run, after the last batch. They're grouped in SQL by issue, target and a hash of the new value. One event processes the batches in order from a stored position, one run at a time, and hands over to a new event after 10 minutes.
+3. **Field details** (kind, contexts, options) are read as the admin when the run starts, and stored in `runs.fields_json`.
+4. **Approved mappings** are kept in `mapping_versions`, keyed by job and hash. Runs refer to that copy.
+
+**Consequences:**
+- A field changed in Jira during a dry run isn't noticed until the next run. Apply re-reads every value before it writes.
+- Final counts appear only when the run is DONE, because duplicates are decided last.
+- User rule: the one active account whose visible email is identical; if emails are hidden, a single match. Several matches give `AMBIGUOUS_USER`.
+- Fields that belong to one team-managed project are listed as "not supported yet".
