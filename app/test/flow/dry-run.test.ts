@@ -225,6 +225,16 @@ describe('dry run', () => {
     expect((await call<RunSummary>('getRun', { runId })).counts?.byStatus).toMatchObject({ OK: 183, NOOP: 13, SKIP: 26, CONFLICT: 2 });
   });
 
+  it('is RUNNING as soon as it starts, before the first batch is done', async () => {
+    const jobId = await upload();
+    await approve(jobId);
+    const { runId } = await start(jobId);
+    expect(await call<RunSummary>('getRun', { runId })).toMatchObject({ status: 'QUEUED', cursorRow: 0 });
+    jira().failures.push({ status: 500, match: /bulkfetch/ });
+    await expect(drain()).rejects.toThrow('500');
+    expect(await call<RunSummary>('getRun', { runId })).toMatchObject({ status: 'RUNNING', cursorRow: 0 });
+  });
+
   it('hands over to a new event when its time is up', async () => {
     const filler = Array.from({ length: BATCH_ROWS }, () => ['10031', '', '', '', '', '', '']);
     const jobId = await upload([...filler, ...source.rows]);

@@ -2,16 +2,27 @@ import { invoke } from '@forge/bridge';
 import type {
   AdminEmailData,
   AppendRowsData,
+  ApproveMappingData,
   CreateJobData,
   DeleteJobData,
   ErrorDetail,
+  FieldOptionsData,
+  FieldsData,
   JobDetail,
   JobSummary,
   LookupKind,
+  Mapping,
+  MappingData,
   PingData,
   Profile,
   ResolverError,
   ResolverResult,
+  RunCellsData,
+  RunReport,
+  RunSummary,
+  SaveMappingData,
+  StartRunData,
+  SuggestData,
   UploadLookupData,
 } from '../../../src/shared/resolver-types';
 
@@ -93,3 +104,30 @@ export interface UploadLookupRequest {
 
 export const uploadLookup = (request: UploadLookupRequest): Promise<UploadLookupData> =>
   call<UploadLookupData>('uploadLookup', { ...request });
+
+export const listFields = (): Promise<FieldsData> => call<FieldsData>('listFields');
+export const getFieldOptions = (fieldId: string): Promise<FieldOptionsData> => call<FieldOptionsData>('getFieldOptions', { fieldId });
+export const suggestMapping = (jobId: string): Promise<SuggestData> => call<SuggestData>('suggestMapping', { jobId });
+export const getMapping = (jobId: string): Promise<MappingData> => call<MappingData>('getMapping', { jobId });
+export const saveDraftMapping = (jobId: string, mapping: Mapping): Promise<SaveMappingData> =>
+  call<SaveMappingData>('saveDraftMapping', { jobId, mapping });
+/** `hash` names the mapping on screen, so an admin can't approve one that changed meanwhile. */
+export const approveMapping = (jobId: string, hash: string): Promise<ApproveMappingData> =>
+  call<ApproveMappingData>('approveMapping', { jobId, hash });
+
+export const startDryRun = (jobId: string): Promise<StartRunData> => call<StartRunData>('startRun', { jobId, kind: 'DRY_RUN' });
+export const listRuns = (): Promise<RunSummary[]> => call<RunSummary[]>('listRuns');
+export const getRun = (runId: string): Promise<RunSummary> => call<RunSummary>('getRun', { runId });
+export const getRunReport = (runId: string): Promise<RunReport> => call<RunReport>('getRunReport', { runId });
+export const cancelRun = (runId: string): Promise<RunSummary> => call<RunSummary>('cancelRun', { runId });
+
+export interface RunCellsRequest {
+  runId: string;
+  status: string | null;
+  code: string | null;
+  afterRow: number;
+  afterTarget: number;
+  limit: number;
+}
+
+export const getRunCells = (request: RunCellsRequest): Promise<RunCellsData> => call<RunCellsData>('getRunCells', { ...request });

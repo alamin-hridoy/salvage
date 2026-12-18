@@ -2,7 +2,7 @@ import { useState, type ChangeEvent } from 'react';
 import Heading from '@atlaskit/heading';
 import { LOOKUP_HEADERS } from '../../../../src/core/lookups/lookup';
 import type { JobDetail, LookupKind } from '../api';
-import { ErrorMessage } from './ErrorMessage';
+import { ErrorMessage } from '../ui/ErrorMessage';
 import { describeError, describeReadError } from './messages';
 import { readCsvFile } from './read-file';
 import { uploadLookupFile } from './upload';

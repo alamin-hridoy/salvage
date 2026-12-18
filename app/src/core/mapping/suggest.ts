@@ -1,7 +1,7 @@
 import type { ColumnProfile, Profile } from '../csv/profile';
 import type { FieldKind, SiteField } from '../fields/field';
-import { SUGGEST_TYPES } from './compat';
-import type { Locator, MappingTarget, Transform } from './schema';
+import { defaultTransform, FIELD_TRANSFORMS, SUGGEST_TYPES } from './compat';
+import type { Locator, MappingTarget } from './schema';
 
 /** Names this similar count as the same name (M2 prompt). */
 export const SIMILARITY = 0.88;
@@ -31,7 +31,7 @@ export function similarity(a: string, b: string): number {
   return jaro + prefix * 0.1 * (1 - jaro);
 }
 
-function words(name: string): string[] {
+export function words(name: string): string[] {
   return name
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .toLowerCase()
@@ -40,28 +40,6 @@ function words(name: string): string[] {
 }
 
 const squash = (name: string) => words(name).join('');
-
-function defaultTransform(kind: FieldKind, column: ColumnProfile): Transform {
-  switch (kind) {
-    case 'text':
-    case 'paragraph':
-      return { type: 'text' };
-    case 'number':
-      return { type: 'number' };
-    case 'date':
-      return { type: 'date', format: column.dateFormat ?? 'yyyy-MM-dd' };
-    case 'datetime':
-      return { type: 'datetime', format: 'yyyy-MM-dd HH:mm:ss', timezone: 'UTC' };
-    case 'option':
-      return { type: 'option', caseInsensitive: true };
-    case 'labels':
-      return { type: 'labels', delimiter: ';', labelsMode: 'add' };
-    case 'user':
-      return { type: 'user', lookup: 'userMap' };
-    case 'url':
-      return { type: 'url' };
-  }
-}
 
 export interface Suggestion {
   locator: Locator | null;
@@ -125,7 +103,7 @@ export function suggestMapping(profile: Profile, fields: readonly SiteField[]): 
     targets: columns.flatMap((column): MappingTarget[] => {
       const field = chosen.get(column.index);
       if (field === undefined) return [];
-      return [{ column: column.name, target: { kind: 'field', fieldId: field.id }, transform: defaultTransform(field.kind, column) }];
+      return [{ column: column.name, target: { kind: 'field', fieldId: field.id }, transform: defaultTransform(FIELD_TRANSFORMS[field.kind][0] ?? 'text', column) }];
     }),
   };
 }

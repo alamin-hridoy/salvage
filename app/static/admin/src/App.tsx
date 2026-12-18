@@ -4,6 +4,7 @@ import Heading from '@atlaskit/heading';
 import Tabs, { Tab, TabList, TabPanel } from '@atlaskit/tabs';
 import { ApiError, listJobs, ping, type JobSummary, type PingData } from './api';
 import { ImportsTab } from './imports/ImportsTab';
+import { RunsTab } from './runs/RunsTab';
 
 const RETRY_MS = 5_000;
 const MAX_SETUP_ATTEMPTS = 36; // about 3 minutes of "Setting up storage…"
@@ -45,6 +46,8 @@ function Diagnostics() {
 
 export function App() {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
+  const [tab, setTab] = useState(0);
+  const [runId, setRunId] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
 
   const load = useCallback(async (attempt: number) => {
@@ -71,6 +74,10 @@ export function App() {
   }, [load]);
 
   const reload = useCallback(() => load(1), [load]);
+  const onRunStarted = (started: string) => {
+    setRunId(started);
+    setTab(1);
+  };
 
   return (
     <main style={{ padding: 24, display: 'grid', gap: 16, maxWidth: 1100 }}>
@@ -89,12 +96,16 @@ export function App() {
       )}
       {phase.kind === 'ready' && (
         <>
-          <Tabs id="salvage-tabs">
+          <Tabs id="salvage-tabs" selected={tab} onChange={setTab}>
             <TabList>
               <Tab>Imports</Tab>
+              <Tab>Runs</Tab>
             </TabList>
             <TabPanel>
-              <ImportsTab jobs={phase.jobs} reload={reload} />
+              <ImportsTab jobs={phase.jobs} reload={reload} onRunStarted={onRunStarted} />
+            </TabPanel>
+            <TabPanel>
+              <RunsTab selectedId={runId} onSelect={setRunId} />
             </TabPanel>
           </Tabs>
           <Diagnostics />

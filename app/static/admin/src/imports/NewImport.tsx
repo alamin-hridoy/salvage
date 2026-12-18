@@ -8,7 +8,7 @@ import { EMAIL_RE } from '../../../../src/core/csv/profile';
 import { detectLookupKind } from '../../../../src/core/lookups/lookup';
 import { adminEmail, type JobDetail } from '../api';
 import { loadDemoData } from '../demo/load-demo';
-import { ErrorMessage } from './ErrorMessage';
+import { ErrorMessage } from '../ui/ErrorMessage';
 import { describeError, describeReadError } from './messages';
 import { readCsvFile, type Delimiter, type ParsedCsv } from './read-file';
 import { uploadImport, type UploadProgress } from './upload';

@@ -81,6 +81,9 @@ REST sources: `https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3
 | V29 | `GET /user/search`, scope `read:jira-user`. Needs "Browse users and groups", otherwise it returns an **empty list**, not an error. Active users only. Matches the start of the display name or email; `emailAddress` may be hidden. *Spike: as the app, in the consumer.* | REST v3 (findUsers) |
 | V30 | Async event retries: the docs disagree (at most 4, or until the retention window ends). A consumer can return `InvocationError` with `retryAfter` up to 900 s. A function timeout counts as an app error. **We count retries ourselves and mark the run FAILED after 3.** | forge-docs async events |
 | V31 | `GET /field` lists system and custom fields, scope `read:jira-work`. `scope.project` is set on fields that belong to one team-managed project. | REST v3 (getFields) |
+| V32 | The Custom UI iframe sandbox includes **`allow-downloads`** ("Allows downloads to be started via a user gesture"), so "Download plan CSV" needs no manifest change. `allow-popups` isn't there. | custom-ui/iframe/ |
+
+**V17 follow-up (2026-12-18, local browser run with `style-src 'self'`):** every Atlaskit component we use works without `unsafe-inline`. The only blocked style is the one `@atlaskit/modal-dialog` adds to stop the page behind a dialog from scrolling. That's cosmetic, so we don't ask for the extra permission.
 
 ## To verify in M0 (or the milestone that first needs it)
 | # | Question | How | Status |

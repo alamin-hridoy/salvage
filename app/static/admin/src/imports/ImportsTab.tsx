@@ -4,8 +4,10 @@ import DynamicTable from '@atlaskit/dynamic-table';
 import Heading from '@atlaskit/heading';
 import Lozenge from '@atlaskit/lozenge';
 import Modal, { ModalBody, ModalFooter, ModalHeader, ModalTitle, ModalTransition } from '@atlaskit/modal-dialog';
+import Tabs, { Tab, TabList, TabPanel } from '@atlaskit/tabs';
 import { deleteJob, getJob, type JobDetail, type JobSummary } from '../api';
-import { ErrorMessage } from './ErrorMessage';
+import { ErrorMessage } from '../ui/ErrorMessage';
+import { MappingPanel } from '../mapping/MappingPanel';
 import { LookupPanel } from './LookupPanel';
 import { describeError } from './messages';
 import { NewImport } from './NewImport';
@@ -17,6 +19,12 @@ function StatusLozenge({ status }: { status: string }) {
   return <Lozenge>{status}</Lozenge>;
 }
 
+function MappingLozenge({ state }: { state: JobSummary['mappingState'] }) {
+  if (state === 'APPROVED') return <Lozenge appearance="success">Approved</Lozenge>;
+  if (state === 'DRAFT') return <Lozenge appearance="inprogress">Draft</Lozenge>;
+  return <Lozenge>Not mapped</Lozenge>;
+}
+
 const when = (iso: string) => new Date(iso).toLocaleString();
 
 const HEAD = {
@@ -25,6 +33,7 @@ const HEAD = {
     { key: 'file', content: 'File' },
     { key: 'rows', content: 'Rows' },
     { key: 'status', content: 'Status' },
+    { key: 'mapping', content: 'Mapping' },
     { key: 'created', content: 'Created' },
     { key: 'actions', content: '' },
   ],
@@ -51,8 +60,8 @@ function DeleteModal({ job, onClose, onDeleted }: { job: JobSummary; onClose: ()
       </ModalHeader>
       <ModalBody>
         <p>
-          This removes the {job.rowCount} uploaded rows and both lookup maps from Salvage. Jira issues are not changed. The audit log
-          keeps one line with the counts and the file hash.
+          This removes the {job.rowCount} uploaded rows, both lookup maps, the mapping and all dry-run results from Salvage. Jira issues
+          are not changed. The audit log keeps one line with the counts and the file hash.
         </p>
         <ErrorMessage title="Not deleted" lines={errors} />
       </ModalBody>
@@ -68,8 +77,8 @@ function DeleteModal({ job, onClose, onDeleted }: { job: JobSummary; onClose: ()
   );
 }
 
-/** The Imports tab: new import, the list of imports, and the selected import's maps and profile. */
-export function ImportsTab({ jobs, reload }: { jobs: JobSummary[]; reload: () => Promise<void> }) {
+/** The Imports tab: new import, the list of imports, and the selected import's data and mapping. */
+export function ImportsTab({ jobs, reload, onRunStarted }: { jobs: JobSummary[]; reload: () => Promise<void>; onRunStarted: (runId: string) => void }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<JobDetail | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
@@ -107,6 +116,7 @@ export function ImportsTab({ jobs, reload }: { jobs: JobSummary[]; reload: () =>
       { key: 'file', content: job.fileName },
       { key: 'rows', content: job.rowCount },
       { key: 'status', content: <StatusLozenge status={job.status} /> },
+      { key: 'mapping', content: <MappingLozenge state={job.mappingState} /> },
       { key: 'created', content: when(job.createdAt) },
       {
         key: 'actions',
@@ -125,7 +135,7 @@ export function ImportsTab({ jobs, reload }: { jobs: JobSummary[]; reload: () =>
   }));
 
   return (
-    <div style={{ display: 'grid', gap: 24, paddingTop: 16 }}>
+    <div style={{ display: 'grid', gap: 24, paddingTop: 16, width: '100%' }}>
       <NewImport onCreated={onCreated} />
       <section style={{ display: 'grid', gap: 8 }}>
         <Heading size="small">Imports</Heading>
@@ -139,9 +149,24 @@ export function ImportsTab({ jobs, reload }: { jobs: JobSummary[]; reload: () =>
             <StatusLozenge status={detail.status} /> {detail.rowCount} rows from {detail.fileName} · SHA-256{' '}
             <code>{detail.fileSha256.slice(0, 12)}…</code>
           </p>
-          <LookupPanel job={detail} onUploaded={() => void open(detail.id)} />
           {detail.profile !== null ? (
-            <ProfileTable profile={detail.profile} />
+            <Tabs id="import-tabs" key={detail.id}>
+              <TabList>
+                <Tab>Data</Tab>
+                <Tab>Mapping</Tab>
+              </TabList>
+              <TabPanel>
+                <div style={{ display: 'grid', gap: 16, paddingTop: 16, width: '100%' }}>
+                  <LookupPanel job={detail} onUploaded={() => void open(detail.id)} />
+                  <ProfileTable profile={detail.profile} />
+                </div>
+              </TabPanel>
+              <TabPanel>
+                <div style={{ paddingTop: 16, width: '100%' }}>
+                  <MappingPanel job={detail} onSaved={() => void reload()} onRunStarted={onRunStarted} />
+                </div>
+              </TabPanel>
+            </Tabs>
           ) : (
             <p>This upload didn't finish, so there's no profile. Delete it and upload the file again.</p>
           )}

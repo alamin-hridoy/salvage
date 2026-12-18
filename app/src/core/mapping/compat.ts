@@ -1,6 +1,6 @@
-import type { ColumnType } from '../csv/profile';
+import type { ColumnProfile, ColumnType } from '../csv/profile';
 import type { FieldKind } from '../fields/field';
-import type { TransformType } from './schema';
+import type { Transform, TransformType } from './schema';
 
 /** Which transforms can write each field kind. The first one is the default in the UI and the suggester. */
 export const FIELD_TRANSFORMS: Readonly<Record<FieldKind, readonly TransformType[]>> = {
@@ -40,3 +40,25 @@ export const SUGGEST_TYPES: Readonly<Record<FieldKind, readonly ColumnType[]>> =
   user: ['username-like', 'email'],
   url: ['text'],
 };
+
+/** Starting settings for a transform. Used by the suggester and by the mapping editor. */
+export function defaultTransform(type: TransformType, column: Pick<ColumnProfile, 'dateFormat'> | null): Transform {
+  switch (type) {
+    case 'date':
+      return { type, format: column?.dateFormat ?? 'yyyy-MM-dd' };
+    case 'datetime':
+      return { type, format: 'yyyy-MM-dd HH:mm:ss', timezone: 'UTC' };
+    case 'option':
+      return { type, caseInsensitive: true };
+    case 'labels':
+      return { type, delimiter: ';', labelsMode: 'add' };
+    case 'user':
+      return { type, lookup: 'userMap' };
+    case 'issueRef':
+      return { type, lookup: 'issueIdMap' };
+    case 'constant':
+      return { type, value: '' };
+    default:
+      return { type };
+  }
+}

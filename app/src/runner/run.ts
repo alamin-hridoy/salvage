@@ -108,6 +108,8 @@ export async function processRun(runId: string, now: () => number = Date.now): P
     return;
   }
   if (run.kind !== 'DRY_RUN') throw new RunDataError('unsupported run kind');
+  // Shows the run as RUNNING while its first batch is still being worked on.
+  await advanceRun(runId, run.cursorRow);
   const ctx = await loadContext(run);
   const users: UserCache = new Map();
   let cursor = run.cursorRow;
