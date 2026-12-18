@@ -5,7 +5,7 @@
   "description": "Salvage: restore data from retired Data Center apps into Jira Cloud (Forge app)",
   "license": "UNLICENSED",
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p ../scripts",
     "lint": "eslint .",
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm run coverage && npm --prefix static/admin run typecheck",
