@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Salvage: restore data from retired Data Center apps into Jira Cloud (Forge app)",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "scripts": {
     "typecheck": "tsc --noEmit && tsc -p ../scripts",
     "lint": "eslint .",
