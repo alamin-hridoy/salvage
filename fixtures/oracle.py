@@ -63,7 +63,7 @@ resolvable_emails = {"{{ADMIN_EMAIL}}"}
 options = ["Low","Medium","High","Severe"]
 option_map = {"Critical":"Severe"}
 pre = {("ACME-1",0):"Low", ("ACME-2",3):7.0}
-risk_ctx_projects = {"ACME"}  # Risk level field context
+risk_option_projects = {"ACME"}  # only the ACME context of Risk level has options
 
 T = ["risk_level","owner","review_date","score","notes","parent_risk_id","<constant>"]
 
@@ -107,8 +107,8 @@ for rn, r in enumerate(rows, start=1):
         st, val = tf(t, raw)
         if st=="err":
             cells[(rn,t)] = {"issue":k,"status":"ERROR","code":val}; continue
-        if t==0 and k.split("-")[0] not in risk_ctx_projects:
-            cells[(rn,t)] = {"issue":k,"status":"ERROR","code":"FIELD_NOT_IN_CONTEXT"}; continue
+        if t==0 and k.split("-")[0] not in risk_option_projects:
+            cells[(rn,t)] = {"issue":k,"status":"ERROR","code":"UNKNOWN_OPTION"}; continue
         cells[(rn,t)] = {"issue":k,"status":"PENDING","val":val}
 
 # duplicates

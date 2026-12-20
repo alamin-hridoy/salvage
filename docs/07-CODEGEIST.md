@@ -29,7 +29,7 @@ Source: codegeist2026.devpost.com/rules, read Dec 5, 2026. Re-checked against a 
 ## Judging map (what each criterion needs to see)
 | Criterion | Evidence we show |
 |---|---|
-| Technological Implementation | Real dry run, apply and rollback with drift detection on 183 cells. Forge SQL, a queue with 900-second consumers, 429 handling, a differential test against an independent oracle. Not a single hardcoded path: the fixture has 8 error types. |
+| Technological Implementation | Real dry run, apply and rollback with drift detection on 183 cells. Forge SQL, a queue with 900-second consumers, 429 handling, a differential test against an independent oracle. Not a single hardcoded path: the fixture has 7 error types. |
 | Design | One admin page with four tabs, clear status colours, an error-group drill-down, a confirm modal, a progress bar. Works without Rovo; the agent makes it faster. |
 | Potential Impact | The Data Center end-of-life dates. JCMA skips app data without a vendor path (Atlassian docs). Partners do this by hand today. Name the audience: site admins plus solution partners. |
 | Innovation/Idea | Not "another CSV importer". Data Center-side export recipes, identity translation (IDs, users, options), issue properties as a target, rollback, and an agent that can draft but never write. |

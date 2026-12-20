@@ -90,11 +90,11 @@ export function fieldTypeName(schema: RawFieldSchema | undefined): string {
 /**
  * The context that applies to an issue, or null if the field doesn't apply to it. Contexts naming
  * the project win over the global one. A project can have several, split by issue type (CHANGE-3082).
+ * If none of them covers the issue type, Jira falls back to the global context (FORGE-NOTES V47).
  */
 export function contextFor(contexts: readonly FieldContext[], projectId: string, issueTypeId: string): FieldContext | null {
-  const named = contexts.filter((c) => c.projectIds.includes(projectId));
-  const candidates = named.length > 0 ? named : contexts.filter((c) => c.global);
-  return candidates.find((c) => c.anyIssueType || c.issueTypeIds.includes(issueTypeId)) ?? null;
+  const fits = contexts.filter((c) => c.anyIssueType || c.issueTypeIds.includes(issueTypeId));
+  return fits.find((c) => c.projectIds.includes(projectId)) ?? fits.find((c) => c.global) ?? null;
 }
 
 /** Every option of a field across its contexts, first occurrence of each ID. */

@@ -17,7 +17,7 @@ All the data here is invented. The story: Acme's Data Center site used a risk-re
   - `ACME`: company-managed, issues ACME-1 to ACME-30, type Task.
   - `OPS`: issue OPS-1.
 - **Custom fields:**
-  - **Risk level:** single select. Options Low, Medium, High, Severe. **Context: ACME only.** Jira no longer lets anyone delete the global context (FORGE-NOTES V27), so the seed limits it to Epic. OPS-1 is a Task, so the field still doesn't apply to it.
+  - **Risk level:** single select. Options Low, Medium, High, Severe. **Only ACME's context has options.** Jira doesn't let anyone change a global context (FORGE-NOTES V27), so the field also applies to OPS-1, but with nothing to choose from.
   - **Risk owner:** single user picker. Global context.
   - **Review date:** date picker. Global.
   - **Risk score:** number. Global.
@@ -53,7 +53,7 @@ Targets 0–6, as in `docs/03-DATA-MODEL.md`:
 1. A locator failure (`NOT_IN_ID_MAP` or `ISSUE_NOT_FOUND`) marks **every** cell in the row ERROR with that code.
 2. Otherwise an empty cell becomes SKIP. Constants are never empty.
 3. A transform error becomes ERROR with the transform code.
-4. If the field isn't in the context for the issue's project, the cell is `FIELD_NOT_IN_CONTEXT`.
+4. If the context for the issue's project has no such option, the cell is `UNKNOWN_OPTION`. If no context covers the issue, it's `FIELD_NOT_IN_CONTEXT`; the demo data has no such case.
 5. Duplicates, over cells still pending for the same (issue, target):
    - Values differ → all CONFLICT `DUPLICATE_DIFFERENT`.
    - Values identical → the first proceeds, and later ones become NOOP `DUPLICATE_SAME`.
@@ -72,7 +72,7 @@ Targets 0–6, as in `docs/03-DATA-MODEL.md`:
 | 12 | Parent reference not in the ID map |
 | 13 | Row ID not in the ID map |
 | 14 | Mapped key doesn't exist |
-| 15 | OPS-1 is outside the Risk level context |
+| 15 | OPS has no options for Risk level, so "High" is an unknown option there |
 | 16, 17 | Conflicting duplicates |
 | 19 | Case-insensitive option and username |
 | 20 | Whitespace trim |

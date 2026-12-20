@@ -6,7 +6,7 @@
  * Needs Node 22.18+ (runs TypeScript directly) and a Jira admin. Safe to run again: it re-uses its
  * projects, fields and issues, and puts the demo fields back to the starting state. It only ever
  * touches projects with the exact names below, and it never prints the token or the email.
- * API facts: docs/FORGE-NOTES.md V25–V28.
+ * API facts: docs/FORGE-NOTES.md V25–V28 and V47–V48.
  */
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -133,10 +133,11 @@ function issueType(project: Project, name: string): string {
 }
 
 async function ensureFields(): Promise<Map<string, string>> {
-  const existing = await jira<{ id: string; name: string; schema?: { custom?: string } }[]>('GET', '/rest/api/3/field');
   const ids = new Map<string, string>();
   for (const field of FIELDS) {
-    const matches = existing.filter((f) => f.name === field.name && f.schema?.custom === `${TYPES}${field.type}`);
+    // GET /field leaves out fields that no project uses yet, such as the ones a stopped run created. The search has them all.
+    const found = await pages<{ id: string; name: string; schema?: { custom?: string } }>(`/rest/api/3/field/search?type=custom&query=${encodeURIComponent(field.name)}`);
+    const matches = found.filter((f) => f.name === field.name && f.schema?.custom === `${TYPES}${field.type}`);
     if (matches.length > 1) throw new Error(`The site has ${matches.length} fields named "${field.name}". Delete the extra ones first.`);
     const id =
       matches[0]?.id ??
@@ -153,22 +154,12 @@ async function ensureFields(): Promise<Map<string, string>> {
   return ids;
 }
 
-interface Context {
-  id: string;
-  isGlobalContext: boolean;
-  isAnyIssueType: boolean;
-}
-
 /**
- * "Risk level" must not apply to OPS tasks. Jira no longer lets anyone delete a global context
- * (CHANGE-3019), so the global one is limited to Epics and ACME gets its own.
+ * Only ACME gets options for "Risk level". Jira refuses any change to a field's global context
+ * (CHANGE-3019), so that one stays as Jira made it, without options, and OPS uses it.
  */
-async function ensureRiskContext(fieldId: string, acme: Project): Promise<Map<string, string>> {
+async function ensureRiskOptions(fieldId: string, acme: Project): Promise<Map<string, string>> {
   const path = `/rest/api/3/field/${fieldId}/context`;
-  const contexts = await pages<Context>(path);
-  const global = contexts.find((c) => c.isGlobalContext);
-  if (global?.isAnyIssueType === true) await jira('PUT', `${path}/${global.id}/issuetype`, { issueTypeIds: [issueType(acme, 'Epic')] });
-
   const mappings = await pages<{ contextId: string; projectId?: string }>(`${path}/projectmapping`);
   const contextId =
     mappings.find((m) => m.projectId === acme.id)?.contextId ??
@@ -187,7 +178,7 @@ async function ensureRiskContext(fieldId: string, acme: Project): Promise<Map<st
 
 async function ensureGlobalContext(fieldId: string): Promise<void> {
   const path = `/rest/api/3/field/${fieldId}/context`;
-  if ((await pages<Context>(path)).length === 0) await jira('POST', path, { name: 'Default', projectIds: [], issueTypeIds: [] });
+  if ((await pages<unknown>(path)).length === 0) await jira('POST', path, { name: 'Default', projectIds: [], issueTypeIds: [] });
 }
 
 /** Puts the fields on the projects' screens so they show in the issue view. The API doesn't need this; the video does. */
@@ -258,7 +249,7 @@ const acme = await ensureProject(PROJECTS[0], accountId);
 const ops = await ensureProject(PROJECTS[1], accountId);
 step(`Projects ready: ${acme.key}, ${ops.key}`);
 const ids = await ensureFields();
-const options = await ensureRiskContext(ids.get('Risk level') ?? '', acme);
+const options = await ensureRiskOptions(ids.get('Risk level') ?? '', acme);
 for (const [name, fieldId] of ids) if (name !== 'Risk level') await ensureGlobalContext(fieldId);
 step(`Fields ready: ${ids.size}, with ${options.size} risk levels`);
 step(`Fields added to project screens: ${await ensureScreens([...ids.values()])}`);

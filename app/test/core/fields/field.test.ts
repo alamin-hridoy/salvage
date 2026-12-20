@@ -60,7 +60,7 @@ describe('contextFor', () => {
     const contexts = [global, acmeBugs, acmeTasks];
     expect(contextFor(contexts, '1', 'task')?.id).toBe('t');
     expect(contextFor(contexts, '2', 'task')?.id).toBe('g');
-    expect(contextFor(contexts, '1', 'epic')).toBeNull();
+    expect(contextFor([acmeBugs, acmeTasks], '1', 'epic')).toBeNull();
     expect(contextFor([acmeBugs], '2', 'bug')).toBeNull();
   });
 

@@ -79,7 +79,7 @@ Runs in the background queue. For each row:
    - Identical values: keep one and mark the others NOOP with code `DUPLICATE_SAME`.
    - Different values: every cell becomes CONFLICT `DUPLICATE_DIFFERENT`. Nothing is written for that issue+target until the admin removes the duplicates.
 3. **Transform** each mapped cell (§4).
-4. **Check the field applies** to the issue's project and issue type, using field contexts.
+4. **Check the field applies** to the issue's project and issue type, using field contexts. If the project's own context doesn't cover the issue type, Jira uses the global context, and so does Salvage (FORGE-NOTES V47).
    - Not applicable gives ERROR `FIELD_NOT_IN_CONTEXT`.
    - A field that isn't on the screen is **not** an error. Since Oct 2025 the edit API doesn't need fields on screens; check FORGE-NOTES.
 5. **Read the current value** with bulk fetch, up to 100 issues per call, and normalise it to write form. If it equals the new value, the cell is NOOP.

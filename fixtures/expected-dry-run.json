@@ -13,10 +13,9 @@
     "BAD_DATE": 1,
     "BAD_NUMBER": 1,
     "DUPLICATE_DIFFERENT": 2,
-    "FIELD_NOT_IN_CONTEXT": 1,
     "ISSUE_NOT_FOUND": 7,
     "NOT_IN_ID_MAP": 8,
-    "UNKNOWN_OPTION": 1,
+    "UNKNOWN_OPTION": 2,
     "UNKNOWN_USER": 2
   },
   "issuesWithChanges": 31,

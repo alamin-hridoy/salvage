@@ -55,7 +55,7 @@ Dev teams get their triage context back on the issues they work on: how risky is
 - **Platform limits.** Files go up in chunks. Long runs work in batches, save their position and continue in a new queue event. Salvage waits when Jira asks it to slow down.
 
 ### What I'm proud of
-The dry run finds eight different kinds of problems in the demo file before anything is written. After a manual edit, the rollback restored 182 of 183 values and kept the one a person had changed.
+The dry run finds seven different kinds of problems in the demo file before anything is written. After a manual edit, the rollback restored 182 of 183 values and kept the one a person had changed.
 
 ### What I learned
 Most of the work in a data migration is in the exceptions: the user without an email address, the option that was renamed, the date that could be March or October. A tool that names them clearly is worth more than one that guesses.

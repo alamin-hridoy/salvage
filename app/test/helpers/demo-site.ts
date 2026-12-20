@@ -19,7 +19,6 @@ export const FIELD = {
 export const ACME = '10000';
 export const OPS = '10001';
 export const TASK = '10002';
-export const EPIC = '10003';
 export const ADMIN = { accountId: 'acc-admin', displayName: 'Demo Admin', email: 'admin@example.com' };
 export const PROPERTY_KEY = 'salvage.riskRegister';
 
@@ -30,9 +29,9 @@ const everywhere: FieldContext = { id: '900', global: true, projectIds: [], anyI
 const snapshot = (id: string, name: string, kind: FieldKind, contexts: FieldContext[] = [everywhere]): FieldSnapshot => ({ id, name, kind, contexts });
 
 export const SNAPSHOTS: FieldSnapshot[] = [
-  // Jira no longer lets anyone delete a global context, so the seed script limits it to Epics.
+  // Jira doesn't let anyone change a global context, so it applies to OPS too, but it has no options.
   snapshot(FIELD.riskLevel, 'Risk level', 'option', [
-    { id: '901', global: true, projectIds: [], anyIssueType: false, issueTypeIds: [EPIC], options: [] },
+    { id: '901', global: true, projectIds: [], anyIssueType: true, issueTypeIds: [], options: [] },
     { id: '902', global: false, projectIds: [ACME], anyIssueType: true, issueTypeIds: [], options: RISK_OPTIONS },
   ]),
   snapshot(FIELD.riskOwner, 'Risk owner', 'user'),

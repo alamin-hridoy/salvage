@@ -7,8 +7,15 @@ import { planRows } from '../../../src/core/plan/plan';
 import { getPath, propertyAfter, propertyBefore } from '../../../src/core/plan/property';
 
 const none = new Map<string, string>();
-const plan = (target: MappingTarget, cell: string, state: { field?: Json; property?: Json }, kind: FieldKind = 'text', emptyCell: Mapping['emptyCell'] = 'skip') => {
-  const snapshot: FieldSnapshot = { id: 'f', name: 'F', kind, contexts: null };
+const plan = (
+  target: MappingTarget,
+  cell: string,
+  state: { field?: Json; property?: Json },
+  kind: FieldKind = 'text',
+  emptyCell: Mapping['emptyCell'] = 'skip',
+  contexts: FieldSnapshot['contexts'] = null,
+) => {
+  const snapshot: FieldSnapshot = { id: 'f', name: 'F', kind, contexts };
   const [planned] = planRows(
     {
       header: ['key', 'v'],
@@ -36,6 +43,25 @@ const propTarget = (path?: string, mode?: 'merge' | 'replace'): MappingTarget =>
   column: 'v',
   target: { kind: 'property', propertyKey: 'p', ...(path === undefined ? {} : { path }), ...(mode === undefined ? {} : { mode }) },
   transform: { type: 'json' },
+});
+
+describe('field contexts', () => {
+  const options = [{ id: '1', value: 'High', disabled: false }];
+  const otherProject = [{ id: 'c', global: false, projectIds: ['2'], anyIssueType: true, issueTypeIds: [], options }];
+  const target = fieldTarget({ type: 'option', caseInsensitive: true });
+
+  it('refuses a field that doesn’t apply to the issue, after checking the value', () => {
+    expect(plan(target, 'High', {}, 'option', 'skip', otherProject)).toMatchObject({ status: 'ERROR', code: 'FIELD_NOT_IN_CONTEXT' });
+    expect(plan(target, 'Low', {}, 'option', 'skip', otherProject)).toMatchObject({ status: 'ERROR', code: 'UNKNOWN_OPTION' });
+  });
+
+  it('falls back to the global context when the project’s own one covers other issue types', () => {
+    const contexts = [
+      { id: 'g', global: true, projectIds: [], anyIssueType: true, issueTypeIds: [], options },
+      { id: 'p', global: false, projectIds: ['1'], anyIssueType: false, issueTypeIds: ['9'], options: [] },
+    ];
+    expect(plan(target, 'High', {}, 'option', 'skip', contexts)).toMatchObject({ status: 'OK', code: null });
+  });
 });
 
 describe('emptyCell', () => {

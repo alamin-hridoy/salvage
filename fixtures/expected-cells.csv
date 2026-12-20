@@ -97,7 +97,7 @@ row_no,target_idx,target,issue_key,status,code
 14,4,notes,ACME-999,ERROR,ISSUE_NOT_FOUND
 14,5,parent_risk_id,ACME-999,ERROR,ISSUE_NOT_FOUND
 14,6,<constant>,ACME-999,ERROR,ISSUE_NOT_FOUND
-15,0,risk_level,OPS-1,ERROR,FIELD_NOT_IN_CONTEXT
+15,0,risk_level,OPS-1,ERROR,UNKNOWN_OPTION
 15,1,owner,OPS-1,OK,
 15,2,review_date,OPS-1,OK,
 15,3,score,OPS-1,OK,
