@@ -9,7 +9,7 @@ import { BATCH_ROWS } from '../../src/runner/dry-run';
 import { processRun, TIME_BUDGET_MS } from '../../src/runner/run';
 import type { RunCellsData, RunReport, RunSummary } from '../../src/shared/resolver-types';
 import { readFixture } from '../helpers/csv';
-import { ADMIN, DEMO_MAPPING, PROPERTY_KEY } from '../helpers/demo-site';
+import { ADMIN, DEMO_MAPPING, FIELD, PROPERTY_KEY } from '../helpers/demo-site';
 
 describe('mapping', () => {
   it('suggests, saves as DRAFT, approves, and goes back to DRAFT on an edit', async () => {
@@ -56,6 +56,22 @@ describe('mapping', () => {
 });
 
 describe('dry run', () => {
+  it('gives the totals README.md promises for the five suggested fields', async () => {
+    const jobId = await upload();
+    await approve(jobId, { ...DEMO_MAPPING, targets: DEMO_MAPPING.targets.slice(0, 5) });
+    const dry = await start(jobId);
+    await drain();
+    const totals = async (runId: string) => (await call<RunReport>('getRunReport', { runId })).run.counts?.byStatus;
+    expect(await totals(dry.runId)).toEqual({ OK: 145, NOOP: 11, SKIP: 1, ERROR: 16, CONFLICT: 2 });
+
+    const apply = await call<{ runId: string }>('startRun', { jobId, kind: 'APPLY', parentRunId: dry.runId, confirmed: true });
+    await drain();
+    jira().edit('ACME-3', { [FIELD.riskScore]: 42 });
+    const rollback = await call<{ runId: string }>('startRun', { jobId, kind: 'ROLLBACK', parentRunId: apply.runId, confirmed: true });
+    await drain();
+    expect(await totals(rollback.runId)).toEqual({ ROLLED_BACK: 144, DRIFT: 1 });
+  });
+
   const expected = JSON.parse(readFileSync(new URL('../../../fixtures/expected-dry-run.json', import.meta.url), 'utf8')) as Record<string, unknown>;
 
   it('gives exactly the expected result for the fixture and writes nothing to Jira', async () => {
