@@ -1,110 +1,15 @@
-/**
- * Upload → map → approve → dry run, through the real resolvers, the real SQL (on SQLite) and the real
- * runner. Only Jira's answers, the queue and the admin check are fakes. The demo site still has to
- * confirm the Forge side.
- */
+/** Upload → map → approve → dry run, end to end (see test/helpers/flow.ts). */
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-interface Hold {
-  forge: unknown;
-  jira: unknown;
-  events: { body: Record<string, unknown>; concurrency?: unknown }[];
-}
-const hold = vi.hoisted((): Hold => ({ forge: null, jira: null, events: [] }));
-
-vi.mock('../../src/guard', () => ({ guard: () => Promise.resolve('ok') }));
-vi.mock('@forge/events', () => ({
-  InvocationErrorCode: { FUNCTION_UPSTREAM_RATE_LIMITED: 'FUNCTION_UPSTREAM_RATE_LIMITED' },
-  InvocationError: class {
-    constructor(readonly options: unknown) {}
-  },
-  Queue: class {
-    push = (event: { body: Record<string, unknown> }) => {
-      hold.events.push(event);
-      return Promise.resolve({ jobId: 'q' });
-    };
-  },
-}));
-vi.mock('@forge/sql', async () => {
-  const forge: { sql?: unknown } = {};
-  hold.forge = forge;
-  return { sql: { prepare: (q: string) => (forge.sql as { prepare: (q: string) => unknown }).prepare(q) }, migrationRunner: await Promise.resolve({}) };
-});
-vi.mock('@forge/api', async () => {
-  const { FakeJira, fakeRoute } = await import('../helpers/fake-jira');
-  const jira = new FakeJira();
-  hold.jira = jira;
-  const as = (actor: 'user' | 'app') => () => ({ requestJira: (path: string, init?: { method?: string; body?: string }) => jira.request(actor, path, init) });
-  return { default: { asUser: as('user'), asApp: as('app') }, route: fakeRoute };
-});
-
+import { describe, expect, it } from 'vitest';
+import { ACCOUNT, approve, call, db, drain, hold, jira, logs, raw, source, start, upload } from '../helpers/flow';
 import { appClient } from '../../src/adapters/jira/client';
 import { readRows, writeCells } from '../../src/adapters/store/run-repo';
-import { profileColumns } from '../../src/core/csv/profile';
 import type { Mapping } from '../../src/core/mapping/schema';
-import { resolverHandlers } from '../../src/resolvers/handlers';
-import { handler as consumer } from '../../src/runner/consumer';
-import { BATCH_ROWS, processRun, TIME_BUDGET_MS } from '../../src/runner/run';
-import type { JobDetail, RunCellsData, RunReport, RunSummary } from '../../src/shared/resolver-types';
+import { BATCH_ROWS } from '../../src/runner/dry-run';
+import { processRun, TIME_BUDGET_MS } from '../../src/runner/run';
+import type { RunCellsData, RunReport, RunSummary } from '../../src/shared/resolver-types';
 import { readFixture } from '../helpers/csv';
-import { ADMIN, DEMO_MAPPING, demoLookups, PROPERTY_KEY } from '../helpers/demo-site';
-import type { FakeJira } from '../helpers/fake-jira';
-import { SqliteForge } from '../helpers/sqlite-forge';
-
-const db = new SqliteForge();
-const jira = () => hold.jira as FakeJira;
-const ACCOUNT = 'acc-secret-123';
-const SHA = 'a'.repeat(64);
-const source = readFixture('risk-register-export.csv');
-let logs: string[] = [];
-
-async function raw(key: string, payload: Record<string, unknown> = {}) {
-  const handler = resolverHandlers[key];
-  if (handler === undefined) throw new Error(`no resolver ${key}`);
-  return handler({ payload: JSON.parse(JSON.stringify(payload)) as Record<string, unknown>, context: { accountId: ACCOUNT } });
-}
-async function call<T>(key: string, payload: Record<string, unknown> = {}): Promise<T> {
-  const result = await raw(key, payload);
-  if (!result.ok || !result.schemaReady) throw new Error(`${key}: ${JSON.stringify(result)}`);
-  return result.data as T;
-}
-/** Delivers queued events, as Forge would, until none are left. */
-async function drain(retryCount = 0): Promise<unknown[]> {
-  const results: unknown[] = [];
-  for (let event = hold.events.shift(); event !== undefined; event = hold.events.shift()) {
-    results.push(
-      await consumer({ body: event.body, queueName: 'salvage-runs', jobId: 'q', eventId: 'e', retryContext: { retryCount, retryReason: '', retryData: {} } }),
-    );
-  }
-  return results;
-}
-
-async function upload(rows = source.rows): Promise<string> {
-  const { jobId } = await call<{ jobId: string }>('createJob', { name: 'Risk', fileName: 'r.csv', fileSha256: SHA, fileBytes: 10, header: source.header, rowCount: rows.length, source: 'ui' });
-  await call('appendRows', { jobId, startRowNo: 1, rows });
-  await call<JobDetail>('finishUpload', { jobId, profile: profileColumns(source.header, rows) });
-  for (const [kind, map] of Object.entries(demoLookups())) {
-    await call('uploadLookup', { jobId, kind, chunkIndex: 0, final: true, fileSha256: SHA, totalEntries: map.size, entries: [...map] });
-  }
-  return jobId;
-}
-async function approve(jobId: string, mapping: Mapping = DEMO_MAPPING): Promise<string> {
-  const saved = await call<{ saved: boolean; hash: string }>('saveDraftMapping', { jobId, mapping });
-  expect(saved.saved).toBe(true);
-  await call('approveMapping', { jobId, hash: saved.hash });
-  return saved.hash;
-}
-const start = (jobId: string) => call<{ runId: string }>('startRun', { jobId, kind: 'DRY_RUN' });
-
-beforeEach(() => {
-  db.reset();
-  (hold.forge as { sql: unknown }).sql = db.sql;
-  jira().reset();
-  hold.events.length = 0;
-  logs = [];
-  vi.spyOn(console, 'log').mockImplementation((line: string) => void logs.push(line));
-});
+import { ADMIN, DEMO_MAPPING, PROPERTY_KEY } from '../helpers/demo-site';
 
 describe('mapping', () => {
   it('suggests, saves as DRAFT, approves, and goes back to DRAFT on an edit', async () => {
@@ -287,12 +192,11 @@ describe('dry run', () => {
     expect(db.all('SELECT mapping_hash FROM runs')).toEqual([{ mapping_hash: hash }]);
   });
 
-  it('refuses to start when a lookup map is gone, and refuses apply for now', async () => {
+  it('refuses to start when a lookup map is gone', async () => {
     const jobId = await upload();
     await approve(jobId);
     db.all('DELETE FROM lookups');
     expect(await raw('startRun', { jobId, kind: 'DRY_RUN' })).toEqual({ ok: false, error: 'MAPPING_INVALID' });
-    expect(await raw('startRun', { jobId, kind: 'APPLY' })).toEqual({ ok: false, error: 'INVALID_INPUT' });
   });
 
   it('deletes everything with the import and keeps the audit', async () => {

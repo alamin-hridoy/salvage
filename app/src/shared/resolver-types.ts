@@ -30,7 +30,12 @@ export type ResolverError =
   | 'NOT_APPROVED'
   | 'STALE_MAPPING'
   | 'MAPPING_INVALID'
-  | 'RUN_ACTIVE';
+  | 'RUN_ACTIVE'
+  /** The mapping changed after the dry run the admin wants to apply. */
+  | 'RUN_OUTDATED'
+  /** The earlier run has the wrong kind, isn't finished, or belongs to another import. */
+  | 'RUN_NOT_USABLE'
+  | 'NOTHING_TO_WRITE';
 
 /** Value-free context for an error: counts, row numbers and header issues only. */
 export interface ErrorDetail {
@@ -129,10 +134,13 @@ export interface RunSummary {
   /** Null when the import was deleted meanwhile. */
   jobName: string | null;
   kind: string;
+  /** APPLY: its dry run. ROLLBACK: its apply run. */
+  parentRunId: string | null;
   status: string;
   rowCount: number;
   /** Rows done so far. */
   cursorRow: number;
+  /** A dry run has these once it's DONE. An apply or rollback has them from the start, counted live. */
   counts: RunCounts | null;
   errorCode: string | null;
   startedAt: string;
@@ -174,4 +182,27 @@ export interface RunCellsData {
 
 export interface StartRunData {
   runId: string;
+}
+
+export interface AuditLine {
+  id: string;
+  /** ISO 8601, UTC. */
+  at: string;
+  /** Account ID, or `salvage` for background work. */
+  actorId: string;
+  /** Null when Jira doesn't return the person. */
+  actorName: string | null;
+  action: string;
+  jobId: string | null;
+  /** Null when the import was deleted. */
+  jobName: string | null;
+  runId: string | null;
+  /** Counts, codes and hashes; never cell values. */
+  details: Record<string, string | number | boolean | null>;
+}
+
+export interface AuditData {
+  lines: AuditLine[];
+  /** Pass to the next call; null on the last page. */
+  next: { at: string; id: string } | null;
 }

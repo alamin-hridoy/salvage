@@ -14,9 +14,11 @@ const repo = vi.hoisted(() => ({
   deleteJobData: vi.fn(),
 }));
 const users = vi.hoisted(() => ({ myEmail: vi.fn() }));
+const runRepo = vi.hoisted(() => ({ hasActiveRun: vi.fn(() => Promise.resolve(false)) }));
 
 vi.mock('../../src/guard', () => ({ guard: () => Promise.resolve('ok') }));
 vi.mock('../../src/adapters/store/repos', () => repo);
+vi.mock('../../src/adapters/store/run-repo', () => runRepo);
 vi.mock('../../src/adapters/jira/users', () => users);
 
 import { profileColumns } from '../../src/core/csv/profile';

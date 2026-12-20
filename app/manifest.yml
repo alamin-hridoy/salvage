@@ -67,6 +67,8 @@ resources:
 permissions:
   scopes:
     - read:jira-work
+    # Edits issues and issue properties. Only the apply and rollback runner does that (ADR-003).
+    - write:jira-work
     - read:jira-user
     # Read-only access to field contexts and options (FORGE-NOTES V10, V12). The classic scope for
     # these calls, manage:jira-configuration, could also change Jira's configuration.

@@ -45,6 +45,7 @@ const store = vi.hoisted(() => {
 });
 
 vi.mock('../../src/guard', () => ({ guard: () => Promise.resolve('ok') }));
+vi.mock('../../src/adapters/store/run-repo', () => ({ hasActiveRun: () => Promise.resolve(false) }));
 vi.mock('../../src/adapters/jira/users', () => ({ myEmail: () => Promise.resolve(store.email) }));
 vi.mock('@forge/events', () => ({ Queue: class { push = () => Promise.resolve({ jobId: 'q' }); } }));
 vi.mock('../../src/adapters/store/repos', () => {

@@ -4,6 +4,7 @@ import { actorAccountId } from '../core/auth/context';
 import { log } from '../core/log';
 import { pushPing } from '../runner/queue';
 import type { HelloData, PingData } from '../shared/resolver-types';
+import { auditResolvers } from './audit';
 import { guarded, type Handler } from './guarded';
 import { jobResolvers } from './jobs';
 import { mappingResolvers } from './mapping';
@@ -36,4 +37,5 @@ export const resolverHandlers: Readonly<Record<string, Handler<unknown>>> = {
   ...jobResolvers,
   ...mappingResolvers,
   ...runResolvers,
+  ...auditResolvers,
 };

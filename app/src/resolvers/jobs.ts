@@ -13,6 +13,7 @@ import {
   type JobRecord,
   type JobSummaryRecord,
 } from '../adapters/store/repos';
+import { hasActiveRun } from '../adapters/store/run-repo';
 import { validateHeader } from '../core/csv/header';
 import {
   AppendRowsInput,
@@ -152,6 +153,8 @@ const getJobResolver = guarded<JobDetail>('getJob', async (request) => {
 const deleteJob = guarded<DeleteJobData>('deleteJob', async (request) => {
   const { jobId } = parse(JobIdInput, request.payload);
   const job = await requireJob(jobId);
+  // Deleting the snapshots under a running apply would leave changes nobody can roll back.
+  if (await hasActiveRun(job.id)) throw new ResolverFailure('RUN_ACTIVE');
   const removed = await deleteJobData(job.id);
   await audit(request, 'JOB_DELETED', job.id, {
     rowCount: removed.rows,

@@ -1,8 +1,10 @@
 import { sql, type UpdateQueryResponse } from '@forge/sql';
 import { z } from 'zod';
 import { sha256Hex } from '../../core/hash';
-import { canonicalJson } from '../../core/json';
+import type { StoredCell } from '../../core/apply/issue-writes';
+import { canonicalJson, type Json } from '../../core/json';
 import type { LookupKind } from '../../core/lookups/lookup';
+import type { CellStatus } from '../../core/plan/codes';
 import type { DuplicateGroup } from '../../core/plan/duplicates';
 import type { PlannedCell, SourceRow } from '../../core/plan/plan';
 import { fromSqlDateTime, toSqlDateTime } from '../../core/time';
@@ -17,6 +19,8 @@ export interface NewRun {
   id: string;
   jobId: string;
   kind: RunKind;
+  /** APPLY: its dry run. ROLLBACK: its apply run. */
+  parentRunId: string | null;
   mappingHash: string;
   fileSha256: string;
   fieldsJson: string;
@@ -29,6 +33,7 @@ export interface RunRecord {
   id: string;
   jobId: string;
   kind: string;
+  parentRunId: string | null;
   status: string;
   mappingHash: string;
   fileSha256: string;
@@ -44,6 +49,7 @@ interface RunRow {
   id: string;
   job_id: string;
   kind: string;
+  parent_run_id: string | null;
   status: string;
   mapping_hash: string;
   file_sha256: string;
@@ -56,12 +62,13 @@ interface RunRow {
 }
 
 const RUN_COLUMNS =
-  'id, job_id, kind, status, mapping_hash, file_sha256, row_count, cursor_row, counts_json, error_code, started_at, finished_at';
+  'id, job_id, kind, parent_run_id, status, mapping_hash, file_sha256, row_count, cursor_row, counts_json, error_code, started_at, finished_at';
 
 const toRun = (row: RunRow): RunRecord => ({
   id: row.id,
   jobId: row.job_id,
   kind: row.kind,
+  parentRunId: row.parent_run_id,
   status: row.status,
   mappingHash: row.mapping_hash,
   fileSha256: row.file_sha256,
@@ -76,9 +83,9 @@ const toRun = (row: RunRow): RunRecord => ({
 export async function insertRun(run: NewRun): Promise<void> {
   await sql
     .prepare<UpdateQueryResponse>(
-      'INSERT INTO runs (id, job_id, kind, status, mapping_hash, file_sha256, fields_json, row_count, started_by, started_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO runs (id, job_id, kind, parent_run_id, status, mapping_hash, file_sha256, fields_json, row_count, started_by, started_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     )
-    .bindParams(run.id, run.jobId, run.kind, 'QUEUED', run.mappingHash, run.fileSha256, run.fieldsJson, run.rowCount, run.startedBy, toSqlDateTime(run.at))
+    .bindParams(run.id, run.jobId, run.kind, run.parentRunId, 'QUEUED', run.mappingHash, run.fileSha256, run.fieldsJson, run.rowCount, run.startedBy, toSqlDateTime(run.at))
     .execute();
 }
 
@@ -254,6 +261,92 @@ export async function markGroup(runId: string, group: DuplicateGroup, verdict: '
     .execute();
 }
 
+// ---------------------------------------------------------------------------------------------
+// Apply and rollback
+
+/**
+ * Which cells of the earlier run are acted on. APPLY takes the dry run's OK cells. ROLLBACK takes the
+ * applied ones, plus any left OK (`WRITING`) by an apply that stopped: Jira may have those changes.
+ */
+const SOURCE = { APPLY: "status = 'OK'", ROLLBACK: "status IN ('APPLIED', 'OK')" } as const;
+
+const marks = (values: readonly unknown[]) => values.map(() => '?').join(', ');
+const parseJson = (text: string | null): Json | undefined => (text === null ? undefined : (JSON.parse(text) as Json));
+
+export interface IssueBatch {
+  cells: StoredCell[];
+  /** The first row of the last issue. Issues are taken in this order, so it's where the next batch starts. */
+  lastRow: number;
+}
+
+/** The next whole issues after `afterRow`, at most `limit` and within the response limit; null at the end. */
+export async function readIssueBatch(sourceRunId: string, mode: 'APPLY' | 'ROLLBACK', afterRow: number, limit: number): Promise<IssueBatch | null> {
+  const issues = await sql
+    .prepare<{ issue_id: string; first_row: number | string }>(
+      `SELECT issue_id, MIN(row_no) AS first_row FROM cells WHERE run_id = ? AND ${SOURCE[mode]} AND issue_id IS NOT NULL GROUP BY issue_id HAVING MIN(row_no) > ? ORDER BY first_row LIMIT ${limit}`,
+    )
+    .bindParams(sourceRunId, afterRow)
+    .execute();
+  if (issues.rows.length === 0) return null;
+  const ids = issues.rows.map((row) => row.issue_id);
+  const sizes = await sql
+    .prepare<{ issue_id: string; n: number | string }>(
+      `SELECT issue_id, SUM(COALESCE(LENGTH(before_json), 0) + COALESCE(LENGTH(after_json), 0)) AS n FROM cells WHERE run_id = ? AND ${SOURCE[mode]} AND issue_id IN (${marks(ids)}) GROUP BY issue_id`,
+    )
+    .bindParams(sourceRunId, ...ids)
+    .execute();
+  const bytesOf = new Map(sizes.rows.map((row) => [row.issue_id, toCount(row.n)]));
+  let bytes = 0;
+  const taken: typeof issues.rows = [];
+  for (const row of issues.rows) {
+    bytes += bytesOf.get(row.issue_id) ?? 0;
+    if (taken.length > 0 && bytes > READ_BATCH_BYTES) break;
+    taken.push(row);
+  }
+  const takenIds = taken.map((row) => row.issue_id);
+  const result = await sql
+    .prepare<{
+      row_no: number | string;
+      target_idx: number | string;
+      issue_id: string;
+      issue_key: string | null;
+      before_json: string | null;
+      after_json: string | null;
+      before_text: string | null;
+      after_text: string | null;
+    }>(
+      `SELECT row_no, target_idx, issue_id, issue_key, before_json, after_json, before_text, after_text FROM cells WHERE run_id = ? AND ${SOURCE[mode]} AND issue_id IN (${marks(takenIds)}) ORDER BY row_no, target_idx`,
+    )
+    .bindParams(sourceRunId, ...takenIds)
+    .execute();
+  return {
+    cells: result.rows.map((row) => ({
+      rowNo: toCount(row.row_no),
+      targetIdx: toCount(row.target_idx),
+      issueId: row.issue_id,
+      issueKey: row.issue_key,
+      before: parseJson(row.before_json),
+      after: parseJson(row.after_json),
+      beforeText: row.before_text,
+      afterText: row.after_text,
+    })),
+    lastRow: toCount(taken.at(-1)?.first_row),
+  };
+}
+
+export const cellId = (cell: { rowNo: number; targetIdx: number }): string => `${cell.rowNo}:${cell.targetIdx}`;
+
+/** Status of each cell this run already stored for these issues, so a resumed batch skips finished ones. */
+export async function readCellStatuses(runId: string, issueIds: readonly string[]): Promise<Map<string, string>> {
+  const result = await sql
+    .prepare<{ row_no: number | string; target_idx: number | string; status: string }>(
+      `SELECT row_no, target_idx, status FROM cells WHERE run_id = ? AND issue_id IN (${marks(issueIds)})`,
+    )
+    .bindParams(runId, ...issueIds)
+    .execute();
+  return new Map(result.rows.map((row) => [cellId({ rowNo: toCount(row.row_no), targetIdx: toCount(row.target_idx) }), row.status]));
+}
+
 export interface CellCount {
   status: string;
   code: string | null;
@@ -270,10 +363,11 @@ export async function countCells(runId: string): Promise<CellCount[]> {
   return result.rows.map((row) => ({ status: row.status, code: row.code, count: toCount(row.n) }));
 }
 
-export async function countIssuesToChange(runId: string): Promise<number> {
+/** Issues with at least one cell in this status. */
+export async function countIssues(runId: string, status: CellStatus): Promise<number> {
   const result = await sql
-    .prepare<{ n: number | string }>("SELECT COUNT(DISTINCT issue_id) AS n FROM cells WHERE run_id = ? AND status = 'OK'")
-    .bindParams(runId)
+    .prepare<{ n: number | string }>('SELECT COUNT(DISTINCT issue_id) AS n FROM cells WHERE run_id = ? AND status = ?')
+    .bindParams(runId, status)
     .execute();
   return toCount(result.rows[0]?.n);
 }

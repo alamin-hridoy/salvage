@@ -18,7 +18,8 @@ export type AuditAction =
   | 'MAPPING_APPROVED'
   | 'RUN_STARTED'
   | 'RUN_FINISHED'
-  | 'RUN_CANCELLED';
+  | 'RUN_CANCELLED'
+  | 'RUN_WARNING';
 export type AuditDetails = Record<string, string | number | boolean | null>;
 
 export interface AuditEntry {
@@ -45,6 +46,43 @@ export async function insertAudit(entry: AuditEntry): Promise<void> {
       entry.details === null ? null : JSON.stringify(entry.details),
     )
     .execute();
+}
+
+export interface AuditRecord {
+  id: string;
+  at: Date;
+  actor: string;
+  action: string;
+  jobId: string | null;
+  runId: string | null;
+  details: AuditDetails;
+}
+
+const Details = z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]));
+
+/** Newest first, starting after the given line. */
+export async function listAudit(after: { at: Date; id: string } | null, limit: number): Promise<AuditRecord[]> {
+  const at = after === null ? null : toSqlDateTime(after.at);
+  const where = after === null ? '' : 'WHERE at < ? OR (at = ? AND id < ?) ';
+  const statement = sql.prepare<{
+    id: string;
+    at: string;
+    actor: string;
+    action: string;
+    job_id: string | null;
+    run_id: string | null;
+    details_json: string | null;
+  }>(`SELECT id, at, actor, action, job_id, run_id, details_json FROM audit ${where}ORDER BY at DESC, id DESC LIMIT ${limit}`);
+  const result = await (after === null ? statement : statement.bindParams(at, at, after.id)).execute();
+  return result.rows.map((row) => ({
+    id: row.id,
+    at: fromSqlDateTime(row.at),
+    actor: row.actor,
+    action: row.action,
+    jobId: row.job_id,
+    runId: row.run_id,
+    details: row.details_json === null ? {} : (Details.safeParse(JSON.parse(row.details_json)).data ?? {}),
+  }));
 }
 
 export async function countAudit(): Promise<number> {

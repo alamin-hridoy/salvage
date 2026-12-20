@@ -4,7 +4,7 @@ import type { Json } from '../../core/json';
 import type { IssueState } from '../../core/plan/plan';
 import { JiraError, type JiraClient } from './client';
 
-/** Read-only issue access (FORGE-NOTES V9). Nothing in this file can change an issue. */
+/** Read-only issue access (FORGE-NOTES V9). Writes live in writes.ts. */
 
 /** Also works for fields with several values, such as labels; larger requests don't. */
 export const BULK_FETCH_ISSUES = 100;
@@ -75,6 +75,23 @@ export async function fetchIssues(
     }),
   );
   return found;
+}
+
+/** Current values by issue ID. An ID survives a move, so a missing one is deleted or not visible. */
+export async function fetchIssuesById(
+  client: JiraClient,
+  ids: readonly string[],
+  fieldIds: readonly string[],
+  propertyKeys: readonly string[],
+): Promise<Map<string, IssueState>> {
+  if (ids.length > BULK_FETCH_ISSUES) throw new RangeError('too many issues for one call');
+  const result = await client.post(
+    route`/rest/api/3/issue/bulkfetch`,
+    { issueIdsOrKeys: ids, fields: ['project', 'issuetype', ...fieldIds], properties: propertyKeys },
+    BulkFetch,
+  );
+  if ((result.issueErrors ?? []).length > 0) throw new IncompleteReadError('Jira returned some issues with errors');
+  return new Map(result.issues.map((issue) => [issue.id, toState(issue)]));
 }
 
 async function fetchOne(client: JiraClient, key: string, fields: readonly string[], properties: readonly string[]): Promise<IssueState | null> {

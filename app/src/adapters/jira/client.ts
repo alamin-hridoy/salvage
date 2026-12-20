@@ -1,5 +1,5 @@
 import api, { type Route } from '@forge/api';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { log } from '../../core/log';
 
 /** Never more than 3 Jira requests at once, across everything in this function instance. */
@@ -31,6 +31,23 @@ export class JiraError extends Error {
   }
 }
 
+const ErrorBody = z.object({ errorMessages: z.array(z.string()).optional(), errors: z.record(z.string(), z.string()).optional() });
+
+/** Jira understood a write and refused it, so nothing was changed. The texts can hold user data: redact before storing. */
+export class JiraRejection extends JiraError {
+  constructor(
+    status: number,
+    readonly general: string,
+    readonly byField: Readonly<Record<string, string>>,
+  ) {
+    super(status);
+    this.name = 'JiraRejection';
+  }
+}
+
+/** Answers to a write that are about this one request. Anything else stops the batch, and the run resumes later. */
+const REJECTED: readonly number[] = [400, 403, 404, 409, 413, 422];
+
 /** Jira kept answering 429. `retryAfterSeconds` says when to try again. */
 export class RateLimitedError extends Error {
   readonly code = 'RATE_LIMITED_GAVE_UP';
@@ -47,6 +64,12 @@ export interface ClientOptions {
   maxWaitMs: number;
   sleep?: (ms: number) => Promise<void>;
   random?: () => number;
+}
+
+interface RequestInit {
+  method: string;
+  headers: Record<string, string>;
+  body?: string;
 }
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -67,12 +90,33 @@ export class JiraClient {
     });
   }
 
-  private async send<S extends z.ZodType>(path: Route, schema: S, init: { method: string; headers: Record<string, string>; body?: string }): Promise<z.infer<S>> {
+  /** A change. Throws `JiraRejection` when Jira refuses it. The answer's body isn't needed (edits return 204). */
+  async write(method: 'PUT' | 'DELETE', path: Route, body?: unknown): Promise<void> {
+    const response = await this.request(path, {
+      method,
+      headers: { Accept: 'application/json', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    }, REJECTED);
+    if (response.ok) return;
+    const parsed = ErrorBody.safeParse(await response.json().catch(() => null));
+    throw new JiraRejection(response.status, parsed.data?.errorMessages?.join(' ') ?? '', parsed.data?.errors ?? {});
+  }
+
+  private async send<S extends z.ZodType>(path: Route, schema: S, init: RequestInit): Promise<z.infer<S>> {
+    return schema.parse(await (await this.request(path, init)).json());
+  }
+
+  /** Returns a successful answer, or one with a status in `accepted`. Everything else is retried or thrown. */
+  private async request(path: Route, init: RequestInit, accepted: readonly number[] = []) {
     const { actor, maxWaitMs, sleep = defaultSleep, random = Math.random } = this.options;
     for (let attempt = 1; ; attempt += 1) {
       const response = await slot(() => (actor === 'user' ? api.asUser() : api.asApp()).requestJira(path, init));
-      if (response.ok) return schema.parse(await response.json());
+      if (response.ok) return response;
       const { status } = response;
+      if (accepted.includes(status)) {
+        log('jira_rejected', { status });
+        return response;
+      }
       const limited = status === 429;
       if (!limited && status !== 502 && status !== 503 && status !== 504) {
         log('jira_failed', { status });

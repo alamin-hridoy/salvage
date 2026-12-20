@@ -99,6 +99,12 @@ function describeApiError(error: ApiError): string {
       return 'The mapping no longer fits this import or the Jira fields. Open the mapping, fix the problems and approve it again.';
     case 'RUN_ACTIVE':
       return 'A run is still in progress for this import. Wait for it to finish, or cancel it.';
+    case 'RUN_OUTDATED':
+      return 'The mapping changed after this dry run. Approve it, start a new dry run, then apply that one.';
+    case 'RUN_NOT_USABLE':
+      return 'That run can’t be used for this. Refresh the list of runs and choose a finished one.';
+    case 'NOTHING_TO_WRITE':
+      return 'That run has no changes to write.';
     case 'INVALID_INPUT':
       return 'Salvage rejected the request. Reload the page and try again.';
     case 'INTERNAL':

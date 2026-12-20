@@ -4,6 +4,7 @@ const { mocks, repoMocks, runRepoMocks, mappingRepoMocks, jiraMocks } = vi.hoist
   const repoMocks = {
     insertAudit: vi.fn(),
     countAudit: vi.fn(),
+    listAudit: vi.fn(),
     insertJob: vi.fn(),
     getJob: vi.fn(),
     listJobs: vi.fn(),
@@ -18,7 +19,7 @@ const { mocks, repoMocks, runRepoMocks, mappingRepoMocks, jiraMocks } = vi.hoist
   const fns = (...names: string[]) => Object.fromEntries(names.map((name) => [name, vi.fn()]));
   const runRepoMocks = fns(
     'insertRun', 'getRun', 'getRunFields', 'listRuns', 'hasActiveRun', 'finishRun', 'advanceRun', 'readRows', 'readLookups',
-    'writeCells', 'duplicateGroups', 'markGroup', 'countCells', 'countIssuesToChange', 'listCells',
+    'writeCells', 'duplicateGroups', 'markGroup', 'countCells', 'countIssues', 'listCells',
   );
   const mappingRepoMocks = fns('getMapping', 'saveDraft', 'approve', 'getMappingVersion', 'lastApproved');
   const jiraMocks = fns('listFields', 'readSnapshots');
@@ -26,6 +27,7 @@ const { mocks, repoMocks, runRepoMocks, mappingRepoMocks, jiraMocks } = vi.hoist
     assertAdmin: vi.fn(),
     schemaReady: vi.fn(),
     myEmail: vi.fn(),
+    displayNames: vi.fn(),
     push: vi.fn(),
     ...repoMocks,
     ...runRepoMocks,
@@ -41,7 +43,7 @@ vi.mock('../src/adapters/store/repos', () => repoMocks);
 vi.mock('../src/adapters/store/run-repo', () => runRepoMocks);
 vi.mock('../src/adapters/store/mapping-repo', () => mappingRepoMocks);
 vi.mock('../src/adapters/jira/fields', () => jiraMocks);
-vi.mock('../src/adapters/jira/users', () => ({ myEmail: mocks.myEmail }));
+vi.mock('../src/adapters/jira/users', () => ({ myEmail: mocks.myEmail, displayNames: mocks.displayNames }));
 vi.mock('@forge/events', () => ({
   Queue: class {
     push = mocks.push;
@@ -111,6 +113,7 @@ describe('guard table: every resolver and action', () => {
         'resolver getRunReport',
         'resolver getRunCells',
         'resolver cancelRun',
+        'resolver listAudit',
         'action list-imports',
       ].sort(),
     );
@@ -123,6 +126,7 @@ describe('guard table: every resolver and action', () => {
       expect(mocks.schemaReady).not.toHaveBeenCalled();
       for (const edge of Object.values(everyEdge)) expect(edge).not.toHaveBeenCalled();
       expect(mocks.myEmail).not.toHaveBeenCalled();
+      expect(mocks.displayNames).not.toHaveBeenCalled();
       expect(mocks.push).not.toHaveBeenCalled();
     });
 

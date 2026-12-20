@@ -49,3 +49,15 @@ export async function findUser(client: JiraClient, email: string): Promise<UserL
   if (matches.length > 1) return { kind: 'ambiguous' };
   return { kind: 'found', accountId: only.accountId, displayName: only.displayName ?? 'user' };
 }
+
+/** Most accounts one audit page can ask for; also the page size Jira is asked to return. */
+export const MAX_NAMES = 100;
+
+/** Account ID → display name, for the Audit tab. People Jira doesn't return are left out. Names are never stored or logged. */
+export async function displayNames(client: JiraClient, accountIds: readonly string[]): Promise<Map<string, string>> {
+  const ids = accountIds.slice(0, MAX_NAMES);
+  if (ids.length === 0) return new Map();
+  const query = new URLSearchParams([...ids.map((id) => ['accountId', id]), ['maxResults', String(MAX_NAMES)]]);
+  const { values } = await client.get(route`/rest/api/3/user/bulk?${query}`, z.object({ values: Users }));
+  return new Map(values.flatMap((u) => (u.displayName === undefined ? [] : [[u.accountId, u.displayName] as const])));
+}
