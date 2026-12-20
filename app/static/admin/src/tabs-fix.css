@@ -1,0 +1,7 @@
+/*
+ * @atlaskit/tabs keeps the underline of the previous tab until its exit animation ends. The animation's
+ * keyframes are only in the motion theme, which Salvage doesn't load, so it never ends. Hide it at once.
+ */
+[role='tablist'] [role='tab'][aria-selected='false'][data-motion-state='exiting']::after {
+  content: none;
+}
