@@ -39,7 +39,7 @@ It's safe to run again: it only touches its own projects, `ACME` and `OPS`, and 
 
 Then, in Salvage:
 1. **Imports** tab: click **Load demo data**, then open the **Mapping** tab of that import.
-2. Click **Suggest mapping**. It fills in five columns. Next to `risk_level`, click **Map "Critical"** and choose **Severe**, because Cloud has no option called Critical.
+2. Click **Suggest mapping**. It fills in five columns. If `score` stays empty because your site has other score fields, choose **Risk score** for it. Next to `risk_level`, click **Map "Critical"** and choose **Severe**, because Cloud has no option called Critical.
 3. Click **Save draft**, then **Approve mapping…** and **Approve mapping**.
 4. Click **Start dry run**. You should see **145 OK, 11 no change, 1 skipped, 16 errors and 2 conflicts**. The errors are the deliberate mistakes; each group says how to fix it.
 5. Click **Apply to Jira…**, tick the box and confirm. Open `ACME-4`: its Risk level is now Severe.

@@ -120,28 +120,30 @@ REST sources: `https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3
 | V46 | Apps that store personal data must report the account IDs through the personal data reporting API, every 7 days by default (`privacy.reportPersonalData` in `@forge/api`). Not built; needed before a Marketplace listing. | cloud/jira/platform/user-privacy-developer-guide/ ; runtime-reference/privacy-api/ |
 | V47 | **When a project's own context doesn't cover the issue type, Jira falls back to the global context.** `POST /field/{id}/context/mapping` returned the global context for a Task in a project whose context was for Epics only, and the issue's edit data listed the field. The API description reads as if the project's context always wins. | demo site, 2026-12-20 ; Jira REST v3 OpenAPI file |
 | V48 | **`GET /field` leaves out fields that no project uses yet.** Adding a field to a project's screen links it to that project's field scheme, and then it's listed. `GET /field/search` finds every field. `GET /field/{id}/association/project` lists the linked projects and needs only `read:jira-work`. | Jira REST v3 OpenAPI file ; demo site, 2026-12-20 |
+| V49 | **Rovo asks the person to confirm before it runs an action with the verb UPDATE.** It shows the action's name and inputs with "Confirm selected" and "Cancel". So saving a draft always needs a click in the chat. | demo site, 2026-12-20 |
+| V50 | **Proven in the rehearsal, as the app in the queue consumer:** user search by email finds an active account (V29), the read-only Beta scopes are enough for contexts and options (V10), issue edits and issue properties work (V33, V34), and saved rich text reads back as the same document, so the rollback sees no false drift (V13). The admin check works in resolvers and in Rovo actions (V7, V18). Not checked: whether Jira really sends no emails with `notifyUsers=false` (V11). | demo site, 2026-12-20 |
 
 ## To verify in M0 (or the milestone that first needs it)
 | # | Question | How | Status |
 |---|---|---|---|
 | V1 | Current Node runtime name for `app.runtime.name` | Forge docs + `forge lint` | verified 2026-12-05 (docs) + 2026-12-11 (`forge lint`) |
-| V2 | `jira:adminPage` with a Custom UI `resource` + `resolver` | forge-docs; deploy a hello page | verified (docs) 2026-12-05; deploy spike pending |
+| V2 | `jira:adminPage` with a Custom UI `resource` + `resolver` | forge-docs; deploy a hello page | verified (docs) 2026-12-05; **proven on the demo site 2026-12-20** |
 | V3 | Forge SQL manifest declaration (`modules.sql` with `engine: mysql`?), `@forge/sql` API (`sql.prepare().bindParams().execute()`?), `migrationRunner` usage, `MEDIUMTEXT`, inline `INDEX`, `BOOLEAN` | forge-docs + a spike migration | verified (docs) 2026-12-05 (V3a–V3e); inline `INDEX` in `CREATE TABLE` works on the demo site (v006, v007 applied 2026-12-18) |
 | V4 | Consumer manifest shape for `@forge/events` v2: `function:` vs `resolver: {function, method}` | forge-docs async-events-api-version-2-upgrade | verified 2026-12-05 |
 | V5 | `rovo:agent` prompt as a file reference, and the `conversationStarters` property name | forge-docs rovo-agent | verified 2026-12-05 |
 | V6 | Valid `actionVerb` values (GET, CREATE, UPDATE, DELETE, TRIGGER?). Empty `inputs: {}` allowed? Input types allowed. | forge-docs rovo-action | verified 2026-12-05; empty `inputs` passes lint + deploy 2026-12-11 |
-| V7 | Do actions receive the invoking user's accountId, and is `api.asUser()` usable inside actions (for `assertAdmin`)? | forge-docs + spike | docs: accountId yes, asUser not excluded; spike pending |
+| V7 | Do actions receive the invoking user's accountId, and is `api.asUser()` usable inside actions (for `assertAdmin`)? | forge-docs + spike | docs: accountId yes, asUser not excluded; **proven on the demo site 2026-12-20** |
 | V8 | Is `api.asUser()` usable inside a queue consumer? (ADR-004 assumes asApp, so this is only informational.) | forge-docs | verified (docs) 2026-12-18: undocumented, not used |
 | V9 | Bulk read: `POST /rest/api/3/issue/bulkfetch` (max 100, fields + properties params?). Fallback: `/rest/api/3/search/jql` with `fields` and `properties` | REST v3 docs | verified (docs) 2026-12-18 |
-| V10 | Field context APIs: `/rest/api/3/field/{fieldId}/context`, `/context/projectmapping`, `/context/issuetypemapping` — scopes needed (classic `manage:jira-configuration` vs granular) and asApp access | REST v3 docs | verified (docs) 2026-12-18; Beta-scope spike pending |
+| V10 | Field context APIs: `/rest/api/3/field/{fieldId}/context`, `/context/projectmapping`, `/context/issuetypemapping` — scopes needed (classic `manage:jira-configuration` vs granular) and asApp access | REST v3 docs | verified (docs) 2026-12-18; **proven on the demo site 2026-12-20** |
 | V11 | `notifyUsers=false` on issue edit as an app (asApp): allowed? | REST v3 issue edit docs | verified (docs) 2026-12-18; spike in M4 |
 | V12 | Option listing for a field context: `/rest/api/3/field/{fieldId}/context/{contextId}/option` (paging, disabled flag) | REST v3 docs | verified (docs) 2026-12-18 |
-| V13 | ADF requirement for textarea custom fields in v3 edits; minimal valid ADF doc | REST v3 docs | verified (docs) 2026-12-18; round-trip spike pending |
+| V13 | ADF requirement for textarea custom fields in v3 edits; minimal valid ADF doc | REST v3 docs | verified (docs) 2026-12-18; **proven on the demo site 2026-12-20** |
 | V14 | Scheduled trigger `interval: day` syntax | forge-docs | verified 2026-12-05 |
 | V15 | Runs on Atlassian eligibility check: CLI command (`forge eligibility`?) and the criteria | forge-docs | verified 2026-12-05 (early) |
 | V16 | How to produce the judges' installation link (developer console → Distribution, production environment) | forge-docs distribute | verified (docs) 2026-12-20 |
 | V17 | Custom UI CSP: is papaparse (no workers) fine with the default CSP? Do we need `permissions.content.scripts`? | forge-docs custom-ui CSP | verified (docs) 2026-12-05; Atlaskit inline-style spike pending |
-| V18 | Does `mypermissions?permissions=ADMINISTER` asUser work inside resolvers and actions? | spike | docs: scope + response shape verified; spike pending |
+| V18 | Does `mypermissions?permissions=ADMINISTER` asUser work inside resolvers and actions? | spike | docs: scope + response shape verified; **proven on the demo site 2026-12-20** |
 | V19 | Forge SQL maximum row size (TiDB txn-entry-size); keep `data_json` per row well under it | limits-sql | verified 2026-12-05: 6 MiB per row (see V3f) |
 | V20 | Jira app rate limiting model in late 2026 (points/cost based?) and headers to read | developer.atlassian.com rate-limiting | verified (docs) 2026-12-18 |
 | V21 | Data Center: `entity_property.entity_name` value for issue properties ('IssueProperty'?) | Atlassian Data Center docs/KB | verified (docs) 2026-12-20 |

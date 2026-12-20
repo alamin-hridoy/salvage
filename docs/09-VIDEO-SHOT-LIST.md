@@ -32,7 +32,8 @@ Your name appears as Risk owner and in the Audit tab. Your email address doesn't
 
 ### 4. The agent drafts the mapping — 1:05 to 1:50
 - **Do:** Rovo Chat › **Salvage Assistant**. Paste:
-  > Map my latest import to Jira fields. Save parent_risk_id as an issue property, and add the fixed value "Risk Register DC 4.2" as the property migratedFrom.
+  > Map my latest import to Jira fields. Use the issue property salvage.riskRegister for two more values: parent_risk_id at the path parentRisk, and the fixed text "Risk Register DC 4.2" at the path migratedFrom.
+- **Do:** Rovo shows the draft and asks first. Click **Confirm selected**.
 - **Show:** the table in the answer, and the line that maps Critical to Severe.
 - **Say:** "Now the Salvage agent drafts the mapping. In the old app the highest level was Critical. Cloud doesn't have that option, so the agent proposes Severe, and asks me to check it."
 
@@ -68,7 +69,7 @@ Your name appears as Risk owner and in the Audit tab. Your email address doesn't
 
 ## If the agent doesn't play along
 Ask again in a new chat. If that fails too, map by hand and say "Salvage suggests the mapping" in scene 4:
-1. **Mapping** tab › **Suggest mapping**. Five columns are filled in.
+1. **Mapping** tab › **Suggest mapping**. Five columns are filled in. If `score` stays empty because your site has other score fields, choose **Risk score** for it.
 2. `risk_level`: **Map "Critical"** › **Severe**.
 3. `parent_risk_id`: target **Issue property…**, Convert as **Issue reference**.
 4. **Add a fixed value**: target **Issue property…**, Path `migratedFrom`, Fixed value `Risk Register DC 4.2`.

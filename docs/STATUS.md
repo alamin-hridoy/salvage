@@ -6,16 +6,24 @@ Update at the end of every milestone. Newest entry first.
 |---|---|---|---|
 | M0 Scaffold + spikes | in progress | 2026-12-05 | branch m0-scaffold |
 | M1 Upload + profile | in progress | 2026-12-11 | branch m1-upload |
-| M2 Targets, locator, mapping | built, demo-site check open | 2026-12-18 | branch m1-upload, deployed to development (4.0.0) |
-| M3 Transforms + dry run | built, demo-site check open | 2026-12-18 | same deploy; check = 183 OK, 13 NOOP, 26 SKIP, 21 ERROR, 2 CONFLICT |
-| M4 Apply, snapshots, rollback, audit | built, demo-site check open | 2026-12-20 | branch m4-apply, deployed to development (5.0.0); check = 183 APPLIED, then rollback with ACME-3 as DRIFT |
-| M5 Rovo agent (MCP cut, ADR-008) | built, Rovo Chat check open | 2026-12-20 | branch m5-agent, deployed to development (5.1.0); check = 06-TEST-PLAN §3 step 7 |
+| M2 Targets, locator, mapping | done, proven on the demo site | 2026-12-20 | branch m1-upload, deployed to development (4.0.0) |
+| M3 Transforms + dry run | done, proven on the demo site | 2026-12-20 | same deploy; check = 183 OK, 13 NOOP, 26 SKIP, 21 ERROR, 2 CONFLICT |
+| M4 Apply, snapshots, rollback, audit | done, proven on the demo site | 2026-12-20 | branch m4-apply, deployed to development (5.0.0); check = 183 APPLIED, then rollback with ACME-3 as DRIFT |
+| M5 Rovo agent (MCP cut, ADR-008) | done, proven in Rovo Chat | 2026-12-20 | branch m5-agent, deployed to development (5.1.0); check = 06-TEST-PLAN §3 step 7 |
 | M6 DC export recipes | built, not run on a real Jira Data Center | 2026-12-20 | branch m6-recipes, deployed to development; PostgreSQL and MySQL only (ADR-008) |
-| M7 Hardening (Marketplace cut, ADR-008) | in production, second-site test open | 2026-12-20 | development 5.3.0, production 2.1.0 |
+| M7 Hardening (Marketplace cut, ADR-008) | in production, second-site test open | 2026-12-20 | development 5.4.0, production 2.1.0 |
 | M8 Demo + submission | texts ready, video and submission open | 2026-12-20 | README, PRIVACY, 09-VIDEO-SHOT-LIST, 10-DEVPOST |
 
 ## Log
 <!-- YYYY-MM-DD — milestone — what changed, what was cut, risks, verified facts moved in FORGE-NOTES -->
+- 2026-12-20 — rehearsal on the demo site — **The whole flow works on a real Jira** (06-TEST-PLAN §3, steps 1–5, 7 and 9), on development 5.3.0 and 5.4.0.
+  - **Full mapping, drafted by the agent:** 183 OK, 13 no change, 26 skipped, 21 errors, 2 conflicts. Apply wrote 183 values, none failed. After a manual edit, the rollback restored 182 and kept 1 as drift. All 31 issues were read back from Jira and compared with the start.
+  - **README steps without Rovo:** 145, 11, 1, 16, 2, then 144 restored and 1 drift.
+  - **Agent:** drafts the mapping, explains all seven problem types, ignores an order hidden in an uploaded file, and refuses to approve or apply.
+  - **Logs:** no errors and no cell values, emails or account IDs.
+  - **Fixed:** the seed script failed on new sites, because Jira no longer lets anyone limit a global context (V27). Salvage refused a field when the project's own context didn't cover the issue type, where Jira falls back to the global one (V47). The agent merged two old risk levels into one option.
+  - **Corrected:** "Suggest mapping" leaves `score` empty on sites with other score fields, so the README now says what to choose.
+  - **Open:** production deploy with these fixes, installation link, second site without Rovo, non-admin test, video, submission. Not checked: whether Jira sends no emails during an apply (V11).
 - 2026-12-20 — production — **2.1.0**, with M6 and M7. Eligible for Runs on Atlassian. Not installed anywhere, and no installation link yet. It went out before the rehearsal, so a fix may need another deploy.
 - 2026-12-20 — M7 + M8 preparation — Security review, fixes and texts (ADR-013).
   - **Review:** no high-severity finding. All 29 entry points check for admin rights first (21 resolvers, 8 actions).

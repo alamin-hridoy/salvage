@@ -86,7 +86,7 @@ You need a Jira Cloud test site where you're an administrator. Rovo is optional;
    ```
    JIRA_BASE_URL=https://your-site.atlassian.net JIRA_EMAIL=you@example.com JIRA_API_TOKEN=… node scripts/seed-demo.ts
    ```
-5. Open the **Mapping** tab of the import. Click **Suggest mapping**, then **Map "Critical"** and choose **Severe**. Click **Save draft**, **Approve mapping…** and **Approve mapping**.
+5. Open the **Mapping** tab of the import. Click **Suggest mapping**. If `score` stays empty because your site has other score fields, choose **Risk score** for it. Click **Map "Critical"** and choose **Severe**. Click **Save draft**, **Approve mapping…** and **Approve mapping**.
 6. Click **Start dry run**. Expected: 145 OK, 11 no change, 1 skipped, 16 errors, 2 conflicts. The errors are deliberate mistakes in the demo file.
 7. Click **Apply to Jira…** and confirm. `ACME-4` now has Risk level Severe.
 8. Change the Risk score of `ACME-3`, then click **Roll back…** on the apply run. Expected: 144 rolled back, 1 drift. Your change is kept.
