@@ -92,6 +92,13 @@ REST sources: `https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3
 | V36 | `GET /rest/api/3/user/bulk?accountId=…&accountId=…`, scope `read:jira-user`, default page size 10, so we set `maxResults`. Marked experimental. Used only for names in the Audit tab, which works without them. | REST v3 (bulkGetUsers) |
 | V16 | **Installation link:** deploy to production, then developer console → the app → Distribution → Edit → **Sharing** → choose Jira → copy the link. "Sharing within organization" isn't enough for judges. Apps submitted to the Marketplace can't use a link. Development and staging deployments expire from Feb 1, 2027; production doesn't. | distribute-your-apps/ ; staging-and-production-apps/ |
 
+## Verified for M5 (2026-12-20, forge-docs MCP)
+| # | Fact | Source |
+|---|---|---|
+| V37 | **An action's payload holds its inputs plus a `context` object** (`cloudId`, `moduleKey`, and `jira` or `confluence` when the user has a page open). So action input schemas drop unknown keys; a strict schema would refuse every call. The user's ID is in the function's second argument, at `principal.accountId`. Inputs come from the language model: "never rely on values passed as inputs to perform critical checks like authorization". | manifest-reference/modules/rovo-action/ ; function-reference/arguments/ |
+| V38 | An action returns "any string or JSON object", up to 5 MB. Salvage keeps replies under 8 KB. Agents started by an Automation rule don't call actions with the verbs CREATE, UPDATE, DELETE or TRIGGER, so there the agent can read imports and reports, but can't save a draft or start a dry run. | manifest-reference/modules/rovo-action/ |
+| V39 | Atlassian does safety screening on agents "at our sole discretion" and can prevent a deploy or suspend Rovo API use. It tells you the issue "where possible". | manifest-reference/modules/rovo-action/ (warning) |
+
 **V17 follow-up (2026-12-18, local browser run with `style-src 'self'`):** every Atlaskit component we use works without `unsafe-inline`. The only blocked style is the one `@atlaskit/modal-dialog` adds to stop the page behind a dialog from scrolling. That's cosmetic, so we don't ask for the extra permission.
 
 ## To verify in M0 (or the milestone that first needs it)

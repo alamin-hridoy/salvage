@@ -23,7 +23,11 @@ app/
       apply/drift.ts           # drift rules for apply and rollback
       apply/issue-writes.ts    # decides every cell of one issue, groups the rest into requests
       apply/property-write.ts  # merge into or remove from an issue property
+      mapping/issue-text.ts    # mapping problems in plain words, for the admin page and the agent
       recipes/*.ts             # SQL generator per dialect
+      rovo/inputs.ts           # zod schemas for action inputs
+      rovo/replies.ts          # what each action answers, under 8 KB
+      rovo/fit.ts              # shortens a reply until it fits
       redact.ts                # truncate/redact for logs, details and Rovo output
     adapters/
       jira/client.ts           # requestJira wrapper: retries, 429, Retry-After, concurrency 3
@@ -36,6 +40,11 @@ app/
       store/repos.ts           # jobs, rows, lookups, audit
       store/mapping-repo.ts    # draft and approved mappings
       store/run-repo.ts        # runs and cells
+    services/                  # work the admin page and the agent share, so both follow the same rules
+      mapping.ts               # suggest, check, save a draft (never approve)
+      dry-run.ts               # the only way for the agent to start a run
+      launch.ts                # stores and queues a run of any kind; rovo/ may not import it
+      report.ts, jobs.ts, failure.ts
     resolvers/index.ts         # Custom UI bridge (@forge/resolver)
     resolvers/{jobs,mapping,runs,audit}.ts  # one file per area
     runner/queue.ts            # push run work items
@@ -46,6 +55,7 @@ app/
     runner/lifecycle.ts        # install/upgrade trigger -> push a migrate event (ADR-007)
     runner/purge.ts            # scheduled retention purge
     rovo/actions.ts            # one exported handler per action
+    rovo/failure-text.ts       # failures as sentences the agent can pass on
   resources/agent/prompt.md    # agent prompt, referenced as resource:agent-prompt;prompt.md (outside src/:
                                # a resource directory is uploaded as static files)
   static/admin/                # Custom UI (Vite + React + Atlaskit + papaparse), built with base './'
@@ -157,13 +167,20 @@ All inputs are strings or numbers. Every output is a short JSON string, under 8 
 | Key | Verb | Inputs | Output | Writes? |
 |---|---|---|---|---|
 | list-imports | GET | — | jobs: id, name, status, rows, mapping_state, last run counts | no |
-| get-import-profile | GET | jobId | columns with inferred type, null rate, distinct count, 5 samples (≤50 chars) | no |
+| get-import-profile | GET | jobId | columns with inferred type, empty rows, distinct count, up to 5 common values and 5 samples (≤50 chars, emails masked); entries in each lookup map; the saved mapping, or a suggested one to start from | no |
 | list-jira-fields | GET | search? | id, name, schema type, supported?: bool | no |
 | get-field-options | GET | fieldId | option values (max 200) | no |
-| save-draft-mapping | UPDATE | jobId, mappingJson | validation result + "Approve in Salvage admin page" link | **DRAFT mapping only** |
+| save-draft-mapping | UPDATE | jobId, mappingJson | validation result + where to approve it, in words (Jira settings > Apps > Salvage) | **DRAFT mapping only** |
 | run-dry-run | TRIGGER | jobId | runId, or the reason it can't start (needs an APPROVED mapping) | **read-only run** |
-| get-dry-run-report | GET | jobId or runId | counts, top error groups with 3 examples each | no |
-| generate-export-sql | GET | dialect, kind, params | SQL text | no |
+| get-dry-run-report | GET | jobId? or runId? | counts, top error groups with a fix and up to 3 examples each. Without inputs: the newest dry run | no |
+| generate-export-sql (M6) | GET | dialect, kind, params | SQL text | no |
+
+**How rule 2 is enforced** (`test/write-access.test.ts`, which reads the source files):
+- `rovo/actions.ts` doesn't load the file that writes to Jira, the apply and rollback runner, or any resolver, directly or through other files.
+- Only `resolvers/mapping.ts` calls `approve()`.
+- Only `resolvers/runs.ts` and `services/dry-run.ts` can launch a run, and the second one launches dry runs only.
+
+**Long lists:** a reply over 8 KB loses examples first, then items from the end of the list, and says how many there are in total.
 
 `run-dry-run` needs an APPROVED mapping. So the agent can draft a mapping, but a human must approve it before the agent can trigger the read-only dry run.
 
