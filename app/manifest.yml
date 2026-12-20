@@ -18,18 +18,112 @@ modules:
         fields and explains dry-run results. Cannot change issues.
       prompt: resource:agent-prompt;prompt.md
       conversationStarters:
+        - Map my latest import to Jira fields
+        - Why did rows fail in my last dry run?
         - List my imports
       actions:
         - list-imports
+        - get-import-profile
+        - list-jira-fields
+        - get-field-options
+        - save-draft-mapping
+        - run-dry-run
+        - get-dry-run-report
 
+  # None of these can approve a mapping, apply changes or roll them back (ADR-003).
   action:
     - key: list-imports
       name: List imports
       function: act-list-imports
       actionVerb: GET
-      description: Lists recent Salvage imports with status, row counts and the latest
-        run summary. Read-only.
+      description: Lists recent Salvage imports, newest first, with the mapping state, row
+        counts and the latest run. Call it first to get the jobId other actions need. Read-only.
       inputs: {}
+    - key: get-import-profile
+      name: Get import profile
+      function: act-get-import-profile
+      actionVerb: GET
+      description: Describes the columns of one import (type, empty rows, common values) and
+        returns its saved mapping, or a suggested one to start from. Call it before proposing
+        a mapping. Read-only.
+      inputs:
+        jobId:
+          title: Import ID
+          type: string
+          required: true
+          description: The jobId of the import, from list-imports.
+    - key: list-jira-fields
+      name: List Jira fields
+      function: act-list-jira-fields
+      actionVerb: GET
+      description: Lists the Jira fields of this site with ID, name and type, and whether
+        Salvage can write them. Use it to find field IDs. Read-only.
+      inputs:
+        search:
+          title: Search text
+          type: string
+          required: false
+          description: Part of a field name. Leave it out to list all fields.
+    - key: get-field-options
+      name: Get field options
+      function: act-get-field-options
+      actionVerb: GET
+      description: Lists the options of a Jira select field, up to 200. Use it to match the
+        values of a column with the options in Jira. Read-only.
+      inputs:
+        fieldId:
+          title: Field ID
+          type: string
+          required: true
+          description: The ID of the field, from list-jira-fields, for example customfield_10050.
+    - key: save-draft-mapping
+      name: Save draft mapping
+      function: act-save-draft-mapping
+      actionVerb: UPDATE
+      description: Checks a mapping and saves it as a DRAFT in Salvage, replacing the mapping
+        saved before. Returns the problems if it isn't valid. An admin must approve the draft
+        in the Salvage admin page. Never changes Jira issues.
+      inputs:
+        jobId:
+          title: Import ID
+          type: string
+          required: true
+          description: The jobId of the import, from list-imports.
+        mappingJson:
+          title: Mapping JSON
+          type: string
+          required: true
+          description: The complete mapping as one JSON text, in the format from the instructions.
+    - key: run-dry-run
+      name: Start dry run
+      function: act-run-dry-run
+      actionVerb: TRIGGER
+      description: Starts a dry run of an import whose mapping an admin has approved. A dry run
+        compares the file with Jira and only reads. Never changes Jira issues.
+      inputs:
+        jobId:
+          title: Import ID
+          type: string
+          required: true
+          description: The jobId of the import, from list-imports.
+    - key: get-dry-run-report
+      name: Get dry run report
+      function: act-get-dry-run-report
+      actionVerb: GET
+      description: Returns the totals of a dry run and its problems grouped by error code, with
+        a fix and examples. Use it to explain why rows failed. Without inputs it returns the
+        newest dry run. Read-only.
+      inputs:
+        jobId:
+          title: Import ID
+          type: string
+          required: false
+          description: The jobId of an import, to get its newest dry run.
+        runId:
+          title: Run ID
+          type: string
+          required: false
+          description: The runId of one dry run, from run-dry-run or list-imports.
 
   consumer:
     - key: salvage-runner
@@ -57,6 +151,18 @@ modules:
       handler: runner/lifecycle.handler
     - key: act-list-imports
       handler: rovo/actions.listImports
+    - key: act-get-import-profile
+      handler: rovo/actions.getImportProfile
+    - key: act-list-jira-fields
+      handler: rovo/actions.listJiraFields
+    - key: act-get-field-options
+      handler: rovo/actions.getFieldOptions
+    - key: act-save-draft-mapping
+      handler: rovo/actions.saveDraftMapping
+    - key: act-run-dry-run
+      handler: rovo/actions.runDryRun
+    - key: act-get-dry-run-report
+      handler: rovo/actions.getDryRunReport
 
 resources:
   - key: admin-ui

@@ -1,6 +1,6 @@
 import { userClient } from '../adapters/jira/client';
 import { listFields, readSnapshots } from '../adapters/jira/fields';
-import { saveDraft } from '../adapters/store/mapping-repo';
+import { getMapping, saveDraft } from '../adapters/store/mapping-repo';
 import { countLookups, type JobRecord } from '../adapters/store/repos';
 import type { Profile } from '../core/csv/profile';
 import { allOptions, type FieldOption, type SiteField } from '../core/fields/field';
@@ -8,6 +8,7 @@ import { mappingHash } from '../core/hash';
 import { ProfileSchema } from '../core/jobs/inputs';
 import { canonicalJson } from '../core/json';
 import { log } from '../core/log';
+import type { LookupKind } from '../core/lookups/lookup';
 import type { Mapping } from '../core/mapping/schema';
 import { suggestMapping, type Suggestion } from '../core/mapping/suggest';
 import { parseMapping, validateMapping, type MappingIssue } from '../core/mapping/validate';
@@ -53,6 +54,26 @@ export async function suggestFor(job: JobRecord): Promise<Suggestion> {
   const suggestion = suggestMapping(requireProfile(job), await siteFields());
   log('mapping_suggested', { jobId: job.id, count: suggestion.targets.length });
   return suggestion;
+}
+
+export interface MappingOverview {
+  profile: Profile;
+  lookups: Record<LookupKind, number>;
+  current: { state: string; mapping: Mapping } | null;
+  /** Only when nothing is stored yet. */
+  suggestion: Suggestion | null;
+}
+
+/** What the agent needs to start a mapping or carry on with one. */
+export async function mappingOverview(job: JobRecord): Promise<MappingOverview> {
+  const profile = requireProfile(job);
+  const [stored, lookups] = await Promise.all([getMapping(job.id), countLookups(job.id)]);
+  return {
+    profile,
+    lookups,
+    current: stored === null ? null : { state: stored.state, mapping: readStored(stored.json) },
+    suggestion: stored === null ? await suggestFor(job) : null,
+  };
 }
 
 /** Saves a valid mapping as DRAFT. An invalid one isn't stored; its problems come back instead. */

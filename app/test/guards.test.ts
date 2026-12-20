@@ -115,6 +115,12 @@ describe('guard table: every resolver and action', () => {
         'resolver cancelRun',
         'resolver listAudit',
         'action list-imports',
+        'action get-import-profile',
+        'action list-jira-fields',
+        'action get-field-options',
+        'action save-draft-mapping',
+        'action run-dry-run',
+        'action get-dry-run-report',
       ].sort(),
     );
   });
@@ -188,8 +194,11 @@ describe('happy paths (admin, schema ready)', () => {
     expect(await resolverHandlers.ping?.({ payload: {}, context: {} })).toEqual({ ok: false, error: 'INTERNAL' });
   });
 
-  it('list-imports returns an empty list', async () => {
-    expect(await actionHandlers['list-imports']?.({}, { principal: { accountId: ACCOUNT_ID } })).toBe('{"imports":[]}');
+  it('list-imports says so when there are no imports', async () => {
+    mocks.listJobs.mockResolvedValue([]);
+    runRepoMocks.listRuns?.mockResolvedValue([]);
+    const reply = await actionHandlers['list-imports']?.({}, { principal: { accountId: ACCOUNT_ID } });
+    expect(JSON.parse(reply ?? '')).toMatchObject({ imports: [], note: expect.stringContaining('No imports yet') as unknown });
   });
 
   it('never logs the account ID', async () => {
