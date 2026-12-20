@@ -9,13 +9,19 @@ Update at the end of every milestone. Newest entry first.
 | M2 Targets, locator, mapping | built, demo-site check open | 2026-12-18 | branch m1-upload, deployed to development (4.0.0) |
 | M3 Transforms + dry run | built, demo-site check open | 2026-12-18 | same deploy; check = 183 OK, 13 NOOP, 26 SKIP, 21 ERROR, 2 CONFLICT |
 | M4 Apply, snapshots, rollback, audit | built, demo-site check open | 2026-12-20 | branch m4-apply, deployed to development (5.0.0); check = 183 APPLIED, then rollback with ACME-3 as DRIFT |
-| M5 Rovo agent + MCP | not started | | |
+| M5 Rovo agent (MCP cut, ADR-008) | built, Rovo Chat check open | 2026-12-20 | branch m5-agent, deployed to development (5.1.0); check = 06-TEST-PLAN §3 step 7 |
 | M6 DC export recipes | not started | | |
 | M7 Hardening (Marketplace cut, ADR-008) | not started | | |
 | M8 Demo + submission | not started | | |
 
 ## Log
 <!-- YYYY-MM-DD — milestone — what changed, what was cut, risks, verified facts moved in FORGE-NOTES -->
+- 2026-12-20 — M5 — The Rovo agent with seven actions.
+  - **Done:** list imports, import profile, Jira fields, field options, save a draft mapping, start a dry run, dry-run report. Replies stay under 8 KB. The prompt holds the 05-SECURITY rules word for word, plus the mapping format. The admin page and the agent now share their logic in `src/services/`.
+  - **Tested locally:** 643 tests. End to end with the real actions: the agent saves a draft, can't start a dry run before a person approves, then starts one and gets the fixture totals (183 OK, 13 NOOP, 26 SKIP, 21 ERROR, 2 CONFLICT). Nothing was written to Jira. Other tests check that the agent's code doesn't load the file that writes to Jira, and that prompt, manifest and code name the same actions.
+  - **Proven on the demo site:** only the deploy, and Runs on Atlassian eligibility of 5.1.0.
+  - **Still to prove there:** everything that needs Rovo itself. Does the agent appear in chat, does the admin check work inside an action (V7, V18), does it pick the right actions and write valid mapping JSON, and does it ignore the injection row (06-TEST-PLAN §3 step 7)?
+  - **Moved:** `generate-export-sql` comes with M6.
 - 2026-12-20 — M4 — Apply, rollback and the Audit tab (ADR-011).
   - **Done:** apply and rollback runner (25 issues per batch, snapshot before write, drift checks, resume after a crash), confirm dialogs, live counts with time left, Audit tab with CSV export, results CSV.
   - **Tested locally:** 565 tests. End to end against a fake Jira: 183 APPLIED; after a manual edit, rollback gives 182 ROLLED_BACK and 1 DRIFT. Also covered: a lost answer after a write, cancel halfway, a failed apply, refused fields, no permission to edit quietly.
