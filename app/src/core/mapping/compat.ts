@@ -33,7 +33,8 @@ export const SUGGEST_TYPES: Readonly<Record<FieldKind, readonly ColumnType[]>> =
   text: ['text', 'username-like', 'email', 'integer', 'decimal', 'boolean', 'issueKey'],
   paragraph: ['text', 'username-like'],
   number: ['integer', 'decimal'],
-  date: ['date'],
+  // Database exports print dates with a time (docs/08-DC-EXPORT-RECIPES.md).
+  date: ['date', 'datetime'],
   datetime: ['datetime'],
   option: ['text', 'username-like', 'boolean', 'integer'],
   labels: ['text', 'username-like'],
@@ -42,10 +43,10 @@ export const SUGGEST_TYPES: Readonly<Record<FieldKind, readonly ColumnType[]>> =
 };
 
 /** Starting settings for a transform. Used by the suggester and by the mapping editor. */
-export function defaultTransform(type: TransformType, column: Pick<ColumnProfile, 'dateFormat'> | null): Transform {
+export function defaultTransform(type: TransformType, column: Pick<ColumnProfile, 'dateFormat' | 'type'> | null): Transform {
   switch (type) {
     case 'date':
-      return { type, format: column?.dateFormat ?? 'yyyy-MM-dd' };
+      return { type, format: column?.dateFormat ?? (column?.type === 'datetime' ? 'yyyy-MM-dd HH:mm:ss' : 'yyyy-MM-dd') };
     case 'datetime':
       return { type, format: 'yyyy-MM-dd HH:mm:ss', timezone: 'UTC' };
     case 'option':

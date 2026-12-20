@@ -1,0 +1,200 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`buildRecipe > keeps its form: mysql aoTableDiscovery 1`] = `
+"-- Salvage recipe aoTableDiscovery (mysql) — READ-ONLY. Run on a replica or with a read-only user. Generated 2026-12-20.
+
+SELECT table_name, table_rows AS approx_rows
+FROM information_schema.tables
+WHERE table_schema = DATABASE()
+  AND table_name LIKE 'AO\\_%'
+ORDER BY table_rows DESC;
+"
+`;
+
+exports[`buildRecipe > keeps its form: mysql appFieldDiscovery 1`] = `
+"-- Salvage recipe appFieldDiscovery (mysql) — READ-ONLY. Run on a replica or with a read-only user. Generated 2026-12-20.
+
+SELECT cf.id AS custom_field_id, cf.cfname AS field_name, cf.customfieldtypekey AS type_key,
+       COUNT(cfv.id) AS value_rows
+FROM customfield cf
+LEFT JOIN customfieldvalue cfv ON cfv.customfield = cf.id
+WHERE cf.customfieldtypekey LIKE 'com.example.riskregister:%'
+GROUP BY cf.id, cf.cfname, cf.customfieldtypekey
+ORDER BY value_rows DESC;
+"
+`;
+
+exports[`buildRecipe > keeps its form: mysql customFieldValuesWide 1`] = `
+"-- Salvage recipe customFieldValuesWide (mysql) — READ-ONLY. Run on a replica or with a read-only user. Generated 2026-12-20.
+
+SET SESSION group_concat_max_len = 1000000;
+
+SELECT ji.id AS dc_issue_id,
+       CONCAT(p.pkey, '-', ji.issuenum) AS dc_issue_key,
+       GROUP_CONCAT(CASE WHEN cf.cfname = 'Risk level' THEN COALESCE(cfo.customvalue, cfv.stringvalue, CAST(cfv.numbervalue AS CHAR), cfv.textvalue, DATE_FORMAT(cfv.datevalue, '%Y-%m-%d %H:%i:%s')) END SEPARATOR ';') AS risk_level,
+       GROUP_CONCAT(CASE WHEN cf.cfname = 'Review date' THEN COALESCE(cfo.customvalue, cfv.stringvalue, CAST(cfv.numbervalue AS CHAR), cfv.textvalue, DATE_FORMAT(cfv.datevalue, '%Y-%m-%d %H:%i:%s')) END SEPARATOR ';') AS review_date
+FROM customfieldvalue cfv
+JOIN customfield cf ON cf.id = cfv.customfield
+JOIN jiraissue ji ON ji.id = cfv.issue
+JOIN project p ON p.id = ji.project
+LEFT JOIN customfieldoption cfo ON cfo.customfield = cfv.customfield AND CAST(cfo.id AS CHAR) = cfv.stringvalue
+WHERE cf.cfname IN ('Risk level', 'Review date')
+  AND p.pkey IN ('ACME', 'OPS')
+GROUP BY ji.id, p.pkey, ji.issuenum
+ORDER BY ji.id;
+"
+`;
+
+exports[`buildRecipe > keeps its form: mysql entityProperties 1`] = `
+"-- Salvage recipe entityProperties (mysql) — READ-ONLY. Run on a replica or with a read-only user. Generated 2026-12-20.
+
+SELECT entity_name, property_key, COUNT(*) AS rows_count
+FROM entity_property
+GROUP BY entity_name, property_key
+ORDER BY rows_count DESC;
+
+SELECT ep.entity_id AS dc_issue_id,
+       CONCAT(p.pkey, '-', ji.issuenum) AS dc_issue_key,
+       ep.property_key,
+       ep.json_value
+FROM entity_property ep
+JOIN jiraissue ji ON ji.id = ep.entity_id
+JOIN project p ON p.id = ji.project
+WHERE ep.entity_name = 'IssueProperty'
+  AND ep.property_key = 'com.example.riskregister.meta'
+ORDER BY ep.entity_id;
+"
+`;
+
+exports[`buildRecipe > keeps its form: mysql issueIdMap 1`] = `
+"-- Salvage recipe issueIdMap (mysql) — READ-ONLY. Run on a replica or with a read-only user. Generated 2026-12-20.
+
+SELECT ji.id AS dc_issue_id, CONCAT(CASE p.pkey WHEN 'ACME' THEN 'ACM' ELSE p.pkey END, '-', ji.issuenum) AS issue_key
+FROM jiraissue ji
+JOIN project p ON p.id = ji.project
+WHERE p.pkey IN ('ACME', 'OPS')
+ORDER BY ji.id;
+"
+`;
+
+exports[`buildRecipe > keeps its form: mysql userMap 1`] = `
+"-- Salvage recipe userMap (mysql) — READ-ONLY. Run on a replica or with a read-only user. Generated 2026-12-20.
+
+SELECT au.user_key AS dc_user, MIN(cu.email_address) AS email
+FROM app_user au
+JOIN cwd_user cu ON cu.lower_user_name = au.lower_user_name
+WHERE cu.email_address <> ''
+  AND cu.active = 1
+GROUP BY au.user_key
+UNION
+SELECT au.lower_user_name AS dc_user, MIN(cu.email_address) AS email
+FROM app_user au
+JOIN cwd_user cu ON cu.lower_user_name = au.lower_user_name
+WHERE cu.email_address <> ''
+  AND cu.active = 1
+  AND NOT EXISTS (
+    SELECT 1 FROM app_user other
+    WHERE LOWER(other.user_key) = au.lower_user_name AND other.lower_user_name <> au.lower_user_name
+  )
+GROUP BY au.lower_user_name
+ORDER BY dc_user;
+"
+`;
+
+exports[`buildRecipe > keeps its form: postgresql aoTableDiscovery 1`] = `
+"-- Salvage recipe aoTableDiscovery (postgresql) — READ-ONLY. Run on a replica or with a read-only user. Generated 2026-12-20.
+
+SELECT relname AS table_name, n_live_tup AS approx_rows
+FROM pg_stat_user_tables
+WHERE relname LIKE 'AO\\_%'
+ORDER BY n_live_tup DESC;
+"
+`;
+
+exports[`buildRecipe > keeps its form: postgresql appFieldDiscovery 1`] = `
+"-- Salvage recipe appFieldDiscovery (postgresql) — READ-ONLY. Run on a replica or with a read-only user. Generated 2026-12-20.
+
+SELECT cf.id AS custom_field_id, cf.cfname AS field_name, cf.customfieldtypekey AS type_key,
+       COUNT(cfv.id) AS value_rows
+FROM customfield cf
+LEFT JOIN customfieldvalue cfv ON cfv.customfield = cf.id
+WHERE cf.customfieldtypekey LIKE 'com.example.riskregister:%'
+GROUP BY cf.id, cf.cfname, cf.customfieldtypekey
+ORDER BY value_rows DESC;
+"
+`;
+
+exports[`buildRecipe > keeps its form: postgresql customFieldValuesWide 1`] = `
+"-- Salvage recipe customFieldValuesWide (postgresql) — READ-ONLY. Run on a replica or with a read-only user. Generated 2026-12-20.
+
+SELECT ji.id AS dc_issue_id,
+       p.pkey || '-' || ji.issuenum AS dc_issue_key,
+       string_agg(CASE WHEN cf.cfname = 'Risk level' THEN COALESCE(cfo.customvalue, cfv.stringvalue, CAST(cfv.numbervalue AS text), cfv.textvalue, to_char(cfv.datevalue, 'YYYY-MM-DD HH24:MI:SS')) END, ';') AS risk_level,
+       string_agg(CASE WHEN cf.cfname = 'Review date' THEN COALESCE(cfo.customvalue, cfv.stringvalue, CAST(cfv.numbervalue AS text), cfv.textvalue, to_char(cfv.datevalue, 'YYYY-MM-DD HH24:MI:SS')) END, ';') AS review_date
+FROM customfieldvalue cfv
+JOIN customfield cf ON cf.id = cfv.customfield
+JOIN jiraissue ji ON ji.id = cfv.issue
+JOIN project p ON p.id = ji.project
+LEFT JOIN customfieldoption cfo ON cfo.customfield = cfv.customfield AND CAST(cfo.id AS text) = cfv.stringvalue
+WHERE cf.cfname IN ('Risk level', 'Review date')
+  AND p.pkey IN ('ACME', 'OPS')
+GROUP BY ji.id, p.pkey, ji.issuenum
+ORDER BY ji.id;
+"
+`;
+
+exports[`buildRecipe > keeps its form: postgresql entityProperties 1`] = `
+"-- Salvage recipe entityProperties (postgresql) — READ-ONLY. Run on a replica or with a read-only user. Generated 2026-12-20.
+
+SELECT entity_name, property_key, COUNT(*) AS rows_count
+FROM entity_property
+GROUP BY entity_name, property_key
+ORDER BY rows_count DESC;
+
+SELECT ep.entity_id AS dc_issue_id,
+       p.pkey || '-' || ji.issuenum AS dc_issue_key,
+       ep.property_key,
+       ep.json_value
+FROM entity_property ep
+JOIN jiraissue ji ON ji.id = ep.entity_id
+JOIN project p ON p.id = ji.project
+WHERE ep.entity_name = 'IssueProperty'
+  AND ep.property_key = 'com.example.riskregister.meta'
+ORDER BY ep.entity_id;
+"
+`;
+
+exports[`buildRecipe > keeps its form: postgresql issueIdMap 1`] = `
+"-- Salvage recipe issueIdMap (postgresql) — READ-ONLY. Run on a replica or with a read-only user. Generated 2026-12-20.
+
+SELECT ji.id AS dc_issue_id, CASE p.pkey WHEN 'ACME' THEN 'ACM' ELSE p.pkey END || '-' || ji.issuenum AS issue_key
+FROM jiraissue ji
+JOIN project p ON p.id = ji.project
+WHERE p.pkey IN ('ACME', 'OPS')
+ORDER BY ji.id;
+"
+`;
+
+exports[`buildRecipe > keeps its form: postgresql userMap 1`] = `
+"-- Salvage recipe userMap (postgresql) — READ-ONLY. Run on a replica or with a read-only user. Generated 2026-12-20.
+
+SELECT au.user_key AS dc_user, MIN(cu.email_address) AS email
+FROM app_user au
+JOIN cwd_user cu ON cu.lower_user_name = au.lower_user_name
+WHERE cu.email_address <> ''
+  AND cu.active = 1
+GROUP BY au.user_key
+UNION
+SELECT au.lower_user_name AS dc_user, MIN(cu.email_address) AS email
+FROM app_user au
+JOIN cwd_user cu ON cu.lower_user_name = au.lower_user_name
+WHERE cu.email_address <> ''
+  AND cu.active = 1
+  AND NOT EXISTS (
+    SELECT 1 FROM app_user other
+    WHERE LOWER(other.user_key) = au.lower_user_name AND other.lower_user_name <> au.lower_user_name
+  )
+GROUP BY au.lower_user_name
+ORDER BY dc_user;
+"
+`;

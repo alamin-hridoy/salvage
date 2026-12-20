@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FIELD_TRANSFORMS } from '../../../src/core/mapping/compat';
 import { parseMapping } from '../../../src/core/mapping/validate';
-import { DraftInput, FieldsInput, ImportInput, NoInput, OptionsInput, ReportInput } from '../../../src/core/rovo/inputs';
+import { DIALECTS, RECIPE_KINDS } from '../../../src/core/recipes/params';
+import { DraftInput, FieldsInput, ImportInput, NoInput, OptionsInput, RecipeActionInput, ReportInput } from '../../../src/core/rovo/inputs';
 
 const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
 const prompt = read('resources/agent/prompt.md');
@@ -25,7 +26,7 @@ const actions = section('  action:', '  consumer:')
 describe('manifest', () => {
   it('lists the same actions for the agent, the action modules and the code', () => {
     const keys = actions.map((a) => a.key);
-    expect(keys).toEqual(['list-imports', 'get-import-profile', 'list-jira-fields', 'get-field-options', 'save-draft-mapping', 'run-dry-run', 'get-dry-run-report']);
+    expect(keys).toEqual(['list-imports', 'get-import-profile', 'list-jira-fields', 'get-field-options', 'save-draft-mapping', 'run-dry-run', 'get-dry-run-report', 'generate-export-sql']);
     expect([...agent.slice(agent.indexOf('      actions:')).matchAll(/- (\S+)/g)].map((m) => m[1])).toEqual(keys);
     for (const { key, fn } of actions) {
       const handler = new RegExp(`- key: ${fn}\\n {6}handler: rovo/actions\\.(\\w+)`).exec(manifest)?.[1];
@@ -39,17 +40,23 @@ describe('manifest', () => {
   });
 
   it('declares the inputs the code checks', () => {
-    const schemas = { 'list-imports': NoInput, 'get-import-profile': ImportInput, 'list-jira-fields': FieldsInput, 'get-field-options': OptionsInput, 'save-draft-mapping': DraftInput, 'run-dry-run': ImportInput, 'get-dry-run-report': ReportInput };
+    const schemas = { 'list-imports': NoInput, 'get-import-profile': ImportInput, 'list-jira-fields': FieldsInput, 'get-field-options': OptionsInput, 'save-draft-mapping': DraftInput, 'run-dry-run': ImportInput, 'get-dry-run-report': ReportInput, 'generate-export-sql': RecipeActionInput };
     for (const [key, schema] of Object.entries(schemas)) {
       const inputs = actions.find((a) => a.key === key)?.inputs ?? {};
       expect(Object.keys(inputs), key).toEqual(Object.keys(schema.shape));
       for (const [name, input] of Object.entries(inputs)) {
-        expect(input.type, name).toBe('string');
+        expect(input.type, name).toBe(name === 'includeInactiveUsers' ? 'boolean' : 'string');
         const field = (schema.shape as Record<string, { safeParse: (v: unknown) => { success: boolean } }>)[name];
         expect(field?.safeParse(undefined).success, `${key} ${name}`).toBe(!input.required);
       }
     }
   });
+});
+
+it('offers the recipes and databases the code has', () => {
+  const description = actions.find((a) => a.key === 'generate-export-sql');
+  expect(description).toBeDefined();
+  for (const name of [...RECIPE_KINDS, ...DIALECTS]) expect(manifest).toContain(name);
 });
 
 describe('prompt', () => {

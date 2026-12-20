@@ -45,10 +45,13 @@ export function compileDateFormat(format: string): Compiled | null {
 
 const DATE_PARTS: readonly Part[] = ['year', 'month', 'day'];
 
-/** A date pattern needs year, month and day, and nothing smaller. */
+/**
+ * A date pattern needs year, month and day. It may have a time, which is dropped: database exports
+ * print dates as `2025-03-10 00:00:00`. An offset isn't allowed, because it could change the day.
+ */
 export function isDateFormat(format: string): boolean {
   const compiled = compileDateFormat(format);
-  return compiled !== null && compiled.parts.length === 3 && DATE_PARTS.every((p) => compiled.parts.includes(p));
+  return compiled !== null && DATE_PARTS.every((p) => compiled.parts.includes(p)) && !compiled.parts.includes('offset');
 }
 
 /** A datetime pattern needs at least year, month, day, hour and minute. */

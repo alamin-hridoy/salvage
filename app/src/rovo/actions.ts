@@ -2,8 +2,10 @@ import type { z } from 'zod';
 import { actorAccountId } from '../core/auth/context';
 import { errorCode } from '../core/errors';
 import { log } from '../core/log';
-import { DraftInput, FieldsInput, ImportInput, inputHelp, NoInput, OptionsInput, ReportInput } from '../core/rovo/inputs';
-import { draftReply, fieldsReply, importsReply, NOT_JSON_REPLY, optionsReply, profileReply, progressReply, readMappingText, reportReply, startedReply } from '../core/rovo/replies';
+import { DraftInput, FieldsInput, ImportInput, inputHelp, NoInput, OptionsInput, RecipeActionInput, ReportInput } from '../core/rovo/inputs';
+import { buildRecipe } from '../core/recipes/build';
+import { parseRecipe } from '../core/recipes/params';
+import { draftReply, fieldsReply, importsReply, NOT_JSON_REPLY, optionsReply, profileReply, progressReply, readMappingText, recipeProblemsReply, recipeReply, reportReply, startedReply } from '../core/rovo/replies';
 import { guard } from '../guard';
 import { startDryRun } from '../services/dry-run';
 import { ResolverFailure } from '../services/failure';
@@ -79,6 +81,21 @@ export const getDryRunReport = guardedAction('get-dry-run-report', ReportInput, 
   return reportReply(await buildReport(run));
 });
 
+/** Only writes text: Salvage has no connection to the Data Center database. */
+export const generateExportSql = guardedAction('generate-export-sql', RecipeActionInput, (input) => {
+  const parsed = parseRecipe({
+    kind: input.recipe,
+    dialect: input.database,
+    fieldNames: input.fieldNames ?? '',
+    projectKeys: input.projectKeys ?? '',
+    keyRenames: input.keyRenames ?? '',
+    includeInactive: input.includeInactiveUsers ?? false,
+    pluginKey: input.pluginKey ?? '',
+    propertyKey: input.propertyKey ?? '',
+  });
+  return Promise.resolve(parsed.ok ? recipeReply(parsed.recipe, buildRecipe(parsed.recipe, new Date().toISOString().slice(0, 10))) : recipeProblemsReply(parsed.problems));
+});
+
 /** Every action handler by its manifest key. The guard table test iterates this map. */
 export const actionHandlers: Readonly<Record<string, Action>> = {
   'list-imports': listImports,
@@ -88,4 +105,5 @@ export const actionHandlers: Readonly<Record<string, Action>> = {
   'save-draft-mapping': saveDraftMapping,
   'run-dry-run': runDryRun,
   'get-dry-run-report': getDryRunReport,
+  'generate-export-sql': generateExportSql,
 };

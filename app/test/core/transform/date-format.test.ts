@@ -13,7 +13,9 @@ describe('formats', () => {
     ['dd/MM/yyyy', true, false],
     ['yyyy-MM-dd', true, false],
     ["yyyy-MM-ddTHH:mm:ss.SSSXXX", false, true],
-    ['yyyy-MM-dd HH:mm', false, true],
+    ['yyyy-MM-dd HH:mm', true, true],
+    ['yyyy-MM-dd HH:mm:ss', true, true],
+    ['HH:mm:ss', false, false],
     ['MMM dd yyyy', false, false],
     ['dd/dd/yyyy', false, false],
     ['yyyy-MM', false, false],
@@ -34,6 +36,8 @@ describe('parseDateText', () => {
     ['29/02/2025', 'dd/MM/yyyy', null],
     ['1/2/2025', 'dd/MM/yyyy', '2025-02-01'],
     ['2025.01.15', 'yyyy-MM-dd', null],
+    ['2025-03-10 23:59:59', 'yyyy-MM-dd HH:mm:ss', '2025-03-10'],
+    ['2025-03-10 24:00:00', 'yyyy-MM-dd HH:mm:ss', null],
     ['15/01/2025 x', 'dd/MM/yyyy', null],
   ])('%s as %s → %s', (text, format, expected) => {
     expect(parseDateText(text, format)).toBe(expected);

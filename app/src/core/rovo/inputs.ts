@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DIALECTS, RECIPE_KINDS } from '../recipes/params';
 
 /**
  * Action inputs. The language model fills them in, so they're checked like any other outside input and
@@ -21,11 +22,26 @@ export const OptionsInput = z.object({ fieldId: z.string().trim().regex(/^[a-zA-
 export const DraftInput = z.object({ jobId: Id, mappingJson: z.string().min(1).max(MAX_MAPPING_CHARS) });
 export const ReportInput = z.object({ jobId: optional(Id), runId: optional(Id) });
 
+const shortText = optional(z.string().max(20_000));
+/** Settings that don't belong to the chosen recipe are ignored, so the model may send too many. */
+export const RecipeActionInput = z.object({
+  recipe: z.string().trim().pipe(z.enum(RECIPE_KINDS)),
+  database: z.preprocess((value) => (typeof value === 'string' ? value.trim().toLowerCase().replace(/^postgres$/, 'postgresql') : value), z.enum(DIALECTS)),
+  fieldNames: shortText,
+  projectKeys: shortText,
+  keyRenames: shortText,
+  pluginKey: shortText,
+  propertyKey: shortText,
+  includeInactiveUsers: optional(z.union([z.boolean(), z.stringbool()])),
+});
+
 const HELP: Readonly<Record<string, string>> = {
   jobId: 'jobId isn’t valid. Call list-imports and use the jobId of the import.',
   runId: 'runId isn’t valid. Leave it out to get the latest dry run.',
   fieldId: 'fieldId isn’t valid. Call list-jira-fields and use the id of the field.',
   mappingJson: 'mappingJson isn’t valid. Send the whole mapping as one JSON text.',
+  recipe: `recipe isn’t valid. Use one of: ${RECIPE_KINDS.join(', ')}.`,
+  database: 'database isn’t valid. Salvage writes SQL for postgresql and mysql only.',
   search: 'search isn’t valid. Use part of a field name, up to 100 characters.',
 };
 

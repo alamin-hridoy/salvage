@@ -20,6 +20,7 @@ modules:
       conversationStarters:
         - Map my latest import to Jira fields
         - Why did rows fail in my last dry run?
+        - Write the SQL to export a custom field from Data Center
         - List my imports
       actions:
         - list-imports
@@ -29,6 +30,7 @@ modules:
         - save-draft-mapping
         - run-dry-run
         - get-dry-run-report
+        - generate-export-sql
 
   # None of these can approve a mapping, apply changes or roll them back (ADR-003).
   action:
@@ -124,6 +126,61 @@ modules:
           type: string
           required: false
           description: The runId of one dry run, from run-dry-run or list-imports.
+    - key: generate-export-sql
+      name: Generate export SQL
+      function: act-generate-export-sql
+      actionVerb: GET
+      description: Writes read-only SQL that an admin runs on their own Jira Data Center database
+        to export the data Salvage imports. Only returns text. Salvage can't connect to that
+        database.
+      inputs:
+        recipe:
+          title: Recipe
+          type: string
+          required: true
+          description: One of customFieldValuesWide (values of custom fields, one row per issue),
+            issueIdMap (Data Center issue IDs to keys), userMap (users to email addresses),
+            appFieldDiscovery (custom fields of one app), entityProperties (issue properties) or
+            aoTableDiscovery (tables created by apps).
+        database:
+          title: Database
+          type: string
+          required: true
+          description: postgresql or mysql. Ask the user if they haven't said which one.
+        fieldNames:
+          title: Field names
+          type: string
+          required: false
+          description: For customFieldValuesWide. Exact custom field names, separated by commas.
+        projectKeys:
+          title: Project keys
+          type: string
+          required: false
+          description: For customFieldValuesWide and issueIdMap. Project keys separated by commas,
+            for example ACME, OPS.
+        keyRenames:
+          title: Changed project keys
+          type: string
+          required: false
+          description: For issueIdMap. Project keys that changed in the migration, as OLD=NEW,
+            separated by commas.
+        pluginKey:
+          title: Plugin key
+          type: string
+          required: false
+          description: For appFieldDiscovery. The plugin key of the retired app, for example
+            com.example.riskregister.
+        propertyKey:
+          title: Property key
+          type: string
+          required: false
+          description: For entityProperties. The property key to export. Leave it out to list the
+            keys in use.
+        includeInactiveUsers:
+          title: Include inactive users
+          type: boolean
+          required: false
+          description: For userMap. True to include inactive users too.
 
   consumer:
     - key: salvage-runner
@@ -163,6 +220,8 @@ modules:
       handler: rovo/actions.runDryRun
     - key: act-get-dry-run-report
       handler: rovo/actions.getDryRunReport
+    - key: act-generate-export-sql
+      handler: rovo/actions.generateExportSql
 
 resources:
   - key: admin-ui

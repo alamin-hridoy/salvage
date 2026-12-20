@@ -14,7 +14,7 @@
 | T4 | Mass accidental overwrite | Dry run → explicit confirm → snapshots → rollback with drift detection. Strict mode is optional. |
 | T5 | Overwriting edits made after the import | DRIFT checks at apply time and rollback time. |
 | T6 | Leaking data through logs | `redact.ts` is used in every log line. Log counts, codes and IDs, never cell values, emails or account IDs. Add a unit test that fails if `console.log` is called with an object containing `before`, `after` or `data`. |
-| T7 | SQL injection in the generated recipes (into the customer's own Data Center database) | Recipe parameters are validated (`^[A-Za-z0-9 _.:-]{1,255}$` for field names and type keys, `^[A-Z][A-Z0-9_]{0,9}$` for project keys). Values are emitted as escaped string literals. The recipe has a read-only banner. |
+| T7 | SQL injection in the generated recipes (into the customer's own Data Center database) | Recipe parameters are validated (`^[A-Za-z0-9 _.:()/-]{1,255}$` for field names and type keys, `^[A-Z][A-Z0-9_]{0,9}$` for project keys). Values are emitted as escaped string literals. The recipe has a read-only banner. |
 | T8 | SQL injection into Forge SQL | Use only parameterised queries (`sql.prepare(...).bindParams(...)`; check the API). No string concatenation with user input. |
 | T9 | Data exfiltration | No egress, no remote, no LLM (Runs on Atlassian). CSV export happens in the browser from data the admin can already see. |
 | T10 | Stale sensitive data | 30-day purge plus manual "Delete job". Audit keeps counts and hashes only. |

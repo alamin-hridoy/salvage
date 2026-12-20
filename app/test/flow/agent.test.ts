@@ -76,6 +76,18 @@ describe('the agent', () => {
     expect(await call('getMapping', { jobId })).toMatchObject({ mapping: null });
   });
 
+  it('writes export SQL, or says what is missing', async () => {
+    const ask = { recipe: 'customFieldValuesWide', database: 'Postgres', fieldNames: 'Risk level, Review date', projectKeys: 'ACME', includeInactiveUsers: 'false' };
+    const reply = await act('generate-export-sql', ask);
+    expect(reply).toMatchObject({ recipe: 'Custom field values', database: 'PostgreSQL', sql: expect.stringMatching(/^-- Salvage recipe .*READ-ONLY[^]+cf\.cfname IN \('Risk level', 'Review date'\)/) as unknown });
+    expect(await act('generate-export-sql', { ...ask, projectKeys: '' })).toEqual({ sql: null, problems: ['Enter at least one project key, for example ACME.'] });
+    expect(await act('generate-export-sql', { ...ask, fieldNames: Array.from({ length: 48 }, (_, i) => `Some longer field name ${i}`).join() })).toMatchObject({ note: expect.stringContaining('Recipes tab') as unknown });
+    expect(await act('generate-export-sql', { recipe: 'userMap', database: 'mysql', includeInactiveUsers: true })).toMatchObject({ sql: expect.not.stringContaining('active =') as unknown });
+    expect(await say('generate-export-sql', { ...ask, database: 'oracle' })).toContain('postgresql and mysql only');
+    expect(await say('generate-export-sql', { ...ask, recipe: 'everything' })).toContain('issueIdMap');
+    expect(jira().calls).toEqual([]);
+  });
+
   it('answers wrong IDs, other runs and Jira failures in plain words', async () => {
     expect(await say('get-import-profile', { jobId: 'latest' })).toContain('list-imports');
     expect(await say('get-import-profile', { jobId: '11111111-1111-4111-8111-111111111111' })).toContain('didn’t find that ID');

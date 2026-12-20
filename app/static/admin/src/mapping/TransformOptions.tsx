@@ -10,7 +10,7 @@ import { TextInput } from '../ui/TextInput';
 
 type Of<T extends Transform['type']> = Extract<Transform, { type: T }>;
 
-const DATE_FORMATS = ['yyyy-MM-dd', 'dd/MM/yyyy', 'MM/dd/yyyy', 'dd.MM.yyyy'];
+const DATE_FORMATS = ['yyyy-MM-dd', 'dd/MM/yyyy', 'MM/dd/yyyy', 'dd.MM.yyyy', 'yyyy-MM-dd HH:mm:ss'];
 const DATETIME_FORMATS = ['yyyy-MM-dd HH:mm:ss', 'yyyy-MM-ddTHH:mm:ss.SSSXXX', 'dd/MM/yyyy HH:mm'];
 const ROW = { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'end' } as const;
 

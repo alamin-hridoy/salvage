@@ -121,6 +121,7 @@ describe('guard table: every resolver and action', () => {
         'action save-draft-mapping',
         'action run-dry-run',
         'action get-dry-run-report',
+        'action generate-export-sql',
       ].sort(),
     );
   });

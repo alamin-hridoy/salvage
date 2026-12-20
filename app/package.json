@@ -10,7 +10,8 @@
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm run coverage && npm --prefix static/admin run typecheck",
     "build:ui": "npm --prefix static/admin run build",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "check:recipes": "RECIPES_DB=1 vitest run test/live"
   },
   "dependencies": {
     "@forge/api": "8.5.1",

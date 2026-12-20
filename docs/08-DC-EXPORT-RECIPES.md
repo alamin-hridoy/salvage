@@ -12,7 +12,7 @@ These recipes are SQL that the **admin runs on their own Jira Data Center databa
   - Project keys: `^[A-Z][A-Z0-9_]{0,9}$`.
   - Property keys: `^[a-zA-Z0-9._-]{1,255}$`.
 - Values are emitted as string literals with `'` doubled.
-- Column aliases are snake_case slugs of the field name (`Risk level` → `risk_level`). This avoids identifier quoting across dialects and Oracle's alias length limits. If two slugs collide, add a suffix `_2`.
+- Column aliases are snake_case slugs of the field name (`Risk level` → `risk_level`). This avoids identifier quoting across dialects and Oracle's alias length limits. If two slugs collide, add a suffix `_2`. A word MySQL reserves gets `_value` (`Order` → `order_value`), and a name that starts with a digit gets `field_` in front (2026-12-20).
 - **Known limits (say so in the UI):**
   - App-provided field types may store values in their own Active Objects tables rather than `customfieldvalue`. Use `appFieldDiscovery` and `aoTableDiscovery` first.
   - Cascading selects aren't resolved in v1.
@@ -37,7 +37,7 @@ WHERE cf.customfieldtypekey LIKE 'com.example.riskregister:%'
 GROUP BY cf.id, cf.cfname, cf.customfieldtypekey
 ORDER BY value_rows DESC;
 ```
-Parameter: `pluginKey` (it becomes `'<pluginKey>:%'`).
+Parameter: `pluginKey` (it becomes `'<pluginKey>:%'`; an underscore in it is escaped as `\_`).
 
 ## Kind 2 — customFieldValuesWide
 One row per issue and one column per selected field. Multi-values are joined with `;`, and select options are resolved to labels.
@@ -61,6 +61,8 @@ ORDER BY ji.id;
 
 MySQL:
 ```sql
+SET SESSION group_concat_max_len = 1000000;
+
 SELECT ji.id AS dc_issue_id,
        CONCAT(p.pkey, '-', ji.issuenum) AS dc_issue_key,
        GROUP_CONCAT(CASE WHEN cf.cfname = 'Risk level'  THEN COALESCE(cfo.customvalue, cfv.stringvalue, CAST(cfv.numbervalue AS CHAR), cfv.textvalue, DATE_FORMAT(cfv.datevalue, '%Y-%m-%d %H:%i:%s')) END SEPARATOR ';') AS risk_level,
@@ -75,7 +77,7 @@ WHERE cf.cfname IN ('Risk level', 'Review date')
 GROUP BY ji.id, p.pkey, ji.issuenum
 ORDER BY ji.id;
 ```
-MySQL's `group_concat_max_len` defaults to 1024. The recipe adds `SET SESSION group_concat_max_len = 1000000;` as a first statement.
+MySQL's `group_concat_max_len` defaults to 1024, which would cut long values, so the recipe raises it first. Run both statements in the same session.
 
 SQL Server and Oracle differences (the generator applies these):
 
@@ -90,7 +92,7 @@ SQL Server and Oracle differences (the generator applies these):
 
 **Notes:**
 - Numbers come out as the database prints doubles. A whole number might print as `7` or `7.0`; Salvage's `number` transform accepts both.
-- Dates come out as `yyyy-MM-dd HH:mm:ss`. Map them with `date` format `yyyy-MM-dd HH:mm:ss`, or with `datetime`.
+- Dates come out as `yyyy-MM-dd HH:mm:ss`, in the time zone of the database session. Set it to the time zone of the Jira server if days are off by one. Map them with `date` format `yyyy-MM-dd HH:mm:ss`, or with `datetime`.
 - User-picker fields hold the user **key**. Pair them with the `userMap` recipe.
 
 ## Kind 3 — issueIdMap
@@ -108,21 +110,29 @@ ORDER BY ji.id;
 ## Kind 4 — userMap
 Maps both the user key and the username to an email, so either form in the export resolves.
 ```sql
--- PostgreSQL (MySQL/SQL Server/Oracle identical apart from boolean/int literal handling)
+-- PostgreSQL and MySQL
 SELECT au.user_key AS dc_user, MIN(cu.email_address) AS email
 FROM app_user au
 JOIN cwd_user cu ON cu.lower_user_name = au.lower_user_name
-WHERE cu.active = 1
+WHERE cu.email_address <> ''
+  AND cu.active = 1
 GROUP BY au.user_key
 UNION
 SELECT au.lower_user_name AS dc_user, MIN(cu.email_address) AS email
 FROM app_user au
 JOIN cwd_user cu ON cu.lower_user_name = au.lower_user_name
-WHERE cu.active = 1
+WHERE cu.email_address <> ''
+  AND cu.active = 1
+  AND NOT EXISTS (
+    SELECT 1 FROM app_user other
+    WHERE LOWER(other.user_key) = au.lower_user_name AND other.lower_user_name <> au.lower_user_name
+  )
 GROUP BY au.lower_user_name
 ORDER BY dc_user;
 ```
 - **Caveats:**
+  - Users without an email are left out (2026-12-20), because Salvage refuses a map with empty values.
+  - After a rename, someone's old username can belong to a new person. User fields hold the key, so such a name stays with the person whose key it is (2026-12-20). Without this, the map has two emails for one name and Salvage refuses it.
   - With several user directories, `MIN` picks one email. The UI says so.
   - Inactive users are excluded. Add a toggle to include them; Cloud may still have their accounts.
 - **Privacy:** this file contains emails. Salvage stores it only for the job's lifetime and purges it with the job.

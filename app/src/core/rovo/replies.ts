@@ -7,6 +7,8 @@ import type { Mapping } from '../mapping/schema';
 import type { Suggestion } from '../mapping/suggest';
 import type { MappingIssue } from '../mapping/validate';
 import type { RunCounts } from '../plan/counts';
+import { DIALECT_NAMES, exportTips, RECIPES } from '../recipes/describe';
+import type { RecipeInput } from '../recipes/params';
 import { redact } from '../redact';
 import { fitMost, fits } from './fit';
 
@@ -234,3 +236,13 @@ export function reportReply({ run, targets, problems }: ReportInfo): string {
   }
   return fitMost(problems.length, (count) => build(count, 1));
 }
+
+/** generate-export-sql: the script, or what's missing. */
+export function recipeReply(recipe: RecipeInput, sql: string): string {
+  const { name: title, next } = RECIPES[recipe.kind];
+  const reply = { recipe: title, database: DIALECT_NAMES[recipe.dialect], sql, next, tips: exportTips(recipe.dialect) };
+  if (fits(reply)) return JSON.stringify(reply);
+  return JSON.stringify({ recipe: title, note: `This SQL is too long for a chat answer. Ask for fewer fields, or use the Recipes tab in ${WHERE}.` });
+}
+
+export const recipeProblemsReply = (problems: readonly string[]): string => JSON.stringify({ sql: null, problems });
