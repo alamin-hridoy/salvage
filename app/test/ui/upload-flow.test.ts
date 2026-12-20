@@ -61,7 +61,6 @@ vi.mock('../../src/adapters/store/repos', () => {
       store.audit.push({ action: e.action, jobId: e.jobId, details: e.details });
       return Promise.resolve();
     },
-    countAudit: () => Promise.resolve(store.audit.length),
     insertJob: (j: { id: string; name: string; fileName: string; fileSha256: string; header: string[]; rowCount: number; createdBy: string; at: Date }) => {
       store.jobs.set(j.id, { ...j, status: 'NEW', profileJson: null, createdAt: j.at, updatedAt: j.at });
       return Promise.resolve();

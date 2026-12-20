@@ -14,7 +14,6 @@ import type {
   LookupKind,
   Mapping,
   MappingData,
-  PingData,
   Profile,
   ResolverError,
   ResolverResult,
@@ -66,8 +65,6 @@ async function call<T>(key: string, payload?: Record<string, unknown>): Promise<
   if (!result.schemaReady) throw new ApiError('NOT_READY');
   return result.data;
 }
-
-export const ping = (): Promise<PingData> => call<PingData>('ping');
 
 export const listJobs = (): Promise<JobSummary[]> => call<JobSummary[]>('listJobs');
 export const getJob = (jobId: string): Promise<JobDetail> => call<JobDetail>('getJob', { jobId });

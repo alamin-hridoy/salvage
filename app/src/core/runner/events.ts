@@ -3,7 +3,6 @@ import { z } from 'zod';
 /** Every event body pushed to the `salvage-runs` queue. */
 export const RunnerEventSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('migrate') }),
-  z.strictObject({ kind: z.literal('ping'), runId: z.uuid() }),
   /** Continue this run from its stored position. Carries no data, so a repeated event is harmless. */
   z.strictObject({ kind: z.literal('run'), runId: z.uuid() }),
 ]);

@@ -10,7 +10,6 @@ import { deleteInBatches, insertMany, toCount } from './sql-helpers';
  */
 
 export type AuditAction =
-  | 'PING'
   | 'JOB_CREATED'
   | 'LOOKUP_UPLOADED'
   | 'JOB_DELETED'
@@ -83,11 +82,6 @@ export async function listAudit(after: { at: Date; id: string } | null, limit: n
     runId: row.run_id,
     details: row.details_json === null ? {} : (Details.safeParse(JSON.parse(row.details_json)).data ?? {}),
   }));
-}
-
-export async function countAudit(): Promise<number> {
-  const result = await sql.prepare<{ n: number | string }>('SELECT COUNT(*) AS n FROM audit').execute();
-  return toCount(result.rows[0]?.n);
 }
 
 export async function countAuditForJob(jobId: string): Promise<number> {
@@ -271,8 +265,13 @@ export async function countLookups(jobId: string): Promise<Record<LookupKind, nu
  */
 export async function deleteJobData(jobId: string): Promise<{ rows: number; lookups: number; runs: number }> {
   const runs = await sql.prepare<{ id: string }>('SELECT id FROM runs WHERE job_id = ?').bindParams(jobId).execute();
-  for (const run of runs.rows) await deleteInBatches('cells', 'run_id = ?', [run.id]);
+  const deleteCells = async () => {
+    for (const run of runs.rows) await deleteInBatches('cells', 'run_id = ?', [run.id]);
+  };
+  await deleteCells();
   await deleteInBatches('runs', 'job_id = ?', [jobId]);
+  // A cancelled run may have stored one more batch meanwhile. Later ones are cleared by the runner.
+  await deleteCells();
   await deleteInBatches('mapping_versions', 'job_id = ?', [jobId]);
   const rows = await deleteInBatches('source_rows', 'job_id = ?', [jobId]);
   const lookups = await deleteInBatches('lookups', 'job_id = ?', [jobId]);

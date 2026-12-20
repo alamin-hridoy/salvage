@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const { mocks, repoMocks, runRepoMocks, mappingRepoMocks, jiraMocks } = vi.hoisted(() => {
   const repoMocks = {
     insertAudit: vi.fn(),
-    countAudit: vi.fn(),
     listAudit: vi.fn(),
     insertJob: vi.fn(),
     getJob: vi.fn(),
@@ -91,8 +90,6 @@ describe('guard table: every resolver and action', () => {
   it('covers exactly the known entry points', () => {
     expect(entries.map((e) => e.name).sort()).toEqual(
       [
-        'resolver hello',
-        'resolver ping',
         'resolver createJob',
         'resolver appendRows',
         'resolver finishUpload',
@@ -170,29 +167,9 @@ describe('happy paths (admin, schema ready)', () => {
     mocks.schemaReady.mockResolvedValue(true);
   });
 
-  it('hello says hello', async () => {
-    expect(await resolverHandlers.hello?.({ payload: {}, context: {} })).toEqual({
-      ok: true,
-      schemaReady: true,
-      data: { message: 'Hello from Salvage.' },
-    });
-  });
-
-  it('ping writes one audit row, counts rows and queues a ping event', async () => {
-    mocks.countAudit.mockResolvedValue(3);
-    const result = await resolverHandlers.ping?.({ payload: {}, context: { accountId: ACCOUNT_ID } });
-    expect(mocks.insertAudit).toHaveBeenCalledTimes(1);
-    const entry = mocks.insertAudit.mock.calls[0]?.[0] as Record<string, unknown>;
-    expect(entry).toMatchObject({ actor: ACCOUNT_ID, action: 'PING', jobId: null, details: { source: 'ui' } });
-    const runId = entry.runId as string;
-    expect(runId).toMatch(/^[0-9a-f-]{36}$/);
-    expect(mocks.push).toHaveBeenCalledWith({ body: { kind: 'ping', runId } });
-    expect(result).toEqual({ ok: true, schemaReady: true, data: { auditRows: 3, runId } });
-  });
-
-  it('ping reports INTERNAL when SQL fails', async () => {
-    mocks.insertAudit.mockRejectedValue(Object.assign(new Error('boom'), { code: 'SQL_EXECUTION_ERROR' }));
-    expect(await resolverHandlers.ping?.({ payload: {}, context: {} })).toEqual({ ok: false, error: 'INTERNAL' });
+  it('a resolver reports INTERNAL, without the reason, when SQL fails', async () => {
+    mocks.listJobs.mockRejectedValue(Object.assign(new Error('boom'), { code: 'SQL_EXECUTION_ERROR' }));
+    expect(await resolverHandlers.listJobs?.({ payload: {}, context: {} })).toEqual({ ok: false, error: 'INTERNAL' });
   });
 
   it('list-imports says so when there are no imports', async () => {
@@ -204,8 +181,8 @@ describe('happy paths (admin, schema ready)', () => {
 
   it('never logs the account ID', async () => {
     const spy = logSpy();
-    mocks.countAudit.mockResolvedValue(1);
-    await resolverHandlers.ping?.({ payload: {}, context: { accountId: ACCOUNT_ID } });
+    mocks.listJobs.mockResolvedValue([]);
+    await resolverHandlers.listJobs?.({ payload: {}, context: { accountId: ACCOUNT_ID } });
     await actionHandlers['list-imports']?.({}, { principal: { accountId: ACCOUNT_ID } });
     expect(spy).toHaveBeenCalled();
     for (const call of spy.mock.calls) expect(JSON.stringify(call)).not.toContain(ACCOUNT_ID);

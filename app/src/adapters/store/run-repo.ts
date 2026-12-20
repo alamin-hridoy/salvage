@@ -8,7 +8,7 @@ import type { CellStatus } from '../../core/plan/codes';
 import type { DuplicateGroup } from '../../core/plan/duplicates';
 import type { PlannedCell, SourceRow } from '../../core/plan/plan';
 import { fromSqlDateTime, toSqlDateTime } from '../../core/time';
-import { insertMany, toCount } from './sql-helpers';
+import { deleteInBatches, insertMany, toCount } from './sql-helpers';
 
 /** Runs, their cells, and the batched reads the runner needs. Thin: no business rules. */
 
@@ -94,6 +94,8 @@ export async function getRun(runId: string): Promise<RunRecord | null> {
   const row = result.rows[0];
   return row === undefined ? null : toRun(row);
 }
+
+export const deleteCells = (runId: string): Promise<number> => deleteInBatches('cells', 'run_id = ?', [runId]);
 
 export async function getRunFields(runId: string): Promise<string | null> {
   const result = await sql.prepare<{ fields_json: string }>('SELECT fields_json FROM runs WHERE id = ?').bindParams(runId).execute();

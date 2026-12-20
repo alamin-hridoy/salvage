@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Button from '@atlaskit/button/new';
 import Heading from '@atlaskit/heading';
 import Tabs, { Tab, TabList, TabPanel } from '@atlaskit/tabs';
-import { ApiError, listJobs, ping, type JobSummary, type PingData } from './api';
+import { ApiError, listJobs, type JobSummary } from './api';
 import { AuditTab } from './audit/AuditTab';
 import { ImportsTab } from './imports/ImportsTab';
 import { EMPTY_RECIPE, RecipesTab } from './recipes/RecipesTab';
@@ -21,33 +21,6 @@ type Phase =
   | { kind: 'setup-timeout' }
   | { kind: 'forbidden' }
   | { kind: 'error' };
-
-/** M0 spike, kept until the M0 checks on the demo site are done: SQL insert + queue round trip. */
-function Diagnostics() {
-  const [state, setState] = useState<{ busy: boolean; result?: PingData; failed?: boolean }>({ busy: false });
-  const onPing = async () => {
-    setState({ busy: true });
-    try {
-      setState({ busy: false, result: await ping() });
-    } catch {
-      setState({ busy: false, failed: true });
-    }
-  };
-  return (
-    <details>
-      <summary>Diagnostics</summary>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', paddingTop: 8 }}>
-        <Button isLoading={state.busy} onClick={() => void onPing()}>
-          Ping
-        </Button>
-        <span aria-live="polite">
-          {state.result !== undefined && `Audit rows: ${state.result.auditRows} · run ${state.result.runId}`}
-          {state.failed === true && 'Ping failed. Check the app logs.'}
-        </span>
-      </div>
-    </details>
-  );
-}
 
 export function App() {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
@@ -102,29 +75,26 @@ export function App() {
         </div>
       )}
       {phase.kind === 'ready' && (
-        <>
-          <Tabs id="salvage-tabs" selected={tab} onChange={setTab}>
-            <TabList>
-              <Tab>Imports</Tab>
-              <Tab>Recipes</Tab>
-              <Tab>Runs</Tab>
-              <Tab>Audit</Tab>
-            </TabList>
-            <TabPanel>
-              <ImportsTab jobs={phase.jobs} reload={reload} onRunStarted={onRunStarted} />
-            </TabPanel>
-            <TabPanel>
-              <RecipesTab text={recipe} onChange={setRecipe} />
-            </TabPanel>
-            <TabPanel>
-              <RunsTab selectedId={runId} onSelect={setRunId} />
-            </TabPanel>
-            <TabPanel>
-              <AuditTab />
-            </TabPanel>
-          </Tabs>
-          <Diagnostics />
-        </>
+        <Tabs id="salvage-tabs" selected={tab} onChange={setTab}>
+          <TabList>
+            <Tab>Imports</Tab>
+            <Tab>Recipes</Tab>
+            <Tab>Runs</Tab>
+            <Tab>Audit</Tab>
+          </TabList>
+          <TabPanel>
+            <ImportsTab jobs={phase.jobs} reload={reload} onRunStarted={onRunStarted} />
+          </TabPanel>
+          <TabPanel>
+            <RecipesTab text={recipe} onChange={setRecipe} />
+          </TabPanel>
+          <TabPanel>
+            <RunsTab selectedId={runId} onSelect={setRunId} />
+          </TabPanel>
+          <TabPanel>
+            <AuditTab />
+          </TabPanel>
+        </Tabs>
       )}
     </main>
   );

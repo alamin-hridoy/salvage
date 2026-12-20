@@ -16,11 +16,6 @@ export async function pushMigrate(): Promise<string> {
   return jobId;
 }
 
-export async function pushPing(runId: string): Promise<string> {
-  const { jobId } = await queue.push({ body: { kind: 'ping', runId } });
-  return jobId;
-}
-
 export async function pushRun(runId: string): Promise<string> {
   const { jobId } = await queue.push({ body: { kind: 'run', runId }, concurrency: { ...RUN_CONCURRENCY } });
   return jobId;

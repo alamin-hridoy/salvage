@@ -172,12 +172,14 @@ describe('lookups', () => {
 describe('deleteJobData', () => {
   it('deletes plans, runs, mappings, rows and lookups, then the job, and never touches audit', async () => {
     const none = { rows: { affectedRows: 0 } };
-    results.push({ rows: [{ id: 'run-1' }] }, { rows: { affectedRows: 245 } }, none, none, { rows: { affectedRows: 35 } }, { rows: { affectedRows: 36 } }, { rows: { affectedRows: 1 } });
+    results.push({ rows: [{ id: 'run-1' }] }, { rows: { affectedRows: 245 } }, none, none, none, { rows: { affectedRows: 35 } }, { rows: { affectedRows: 36 } }, { rows: { affectedRows: 1 } });
     expect(await deleteJobData(JOB)).toEqual({ rows: 35, lookups: 36, runs: 1 });
     expect(calls.map((c) => c.query)).toEqual([
       'SELECT id FROM runs WHERE job_id = ?',
       `DELETE FROM cells WHERE run_id = ? LIMIT ${DELETE_BATCH_ROWS}`,
       `DELETE FROM runs WHERE job_id = ? LIMIT ${DELETE_BATCH_ROWS}`,
+      // Again: a cancelled run may have stored one more batch.
+      `DELETE FROM cells WHERE run_id = ? LIMIT ${DELETE_BATCH_ROWS}`,
       `DELETE FROM mapping_versions WHERE job_id = ? LIMIT ${DELETE_BATCH_ROWS}`,
       `DELETE FROM source_rows WHERE job_id = ? LIMIT ${DELETE_BATCH_ROWS}`,
       `DELETE FROM lookups WHERE job_id = ? LIMIT ${DELETE_BATCH_ROWS}`,

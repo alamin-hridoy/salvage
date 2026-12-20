@@ -17,6 +17,12 @@ export default tseslint.config(
     },
   },
   {
+    // Every log line goes through core/log.ts, which lets only IDs, counts and codes out (05-SECURITY T6).
+    files: ['src/**/*.ts'],
+    ignores: ['src/core/log.ts'],
+    rules: { 'no-console': 'error' },
+  },
+  {
     // Core logic must stay pure: no Forge platform imports.
     files: ['src/core/**/*.ts'],
     rules: {

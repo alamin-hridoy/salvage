@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { insertAudit } from '../adapters/store/repos';
-import { advanceRun, finishRun, getRun, type RunRecord } from '../adapters/store/run-repo';
+import { advanceRun, deleteCells, finishRun, getRun, type RunRecord } from '../adapters/store/run-repo';
 import { log } from '../core/log';
 import { dryRunWork } from './dry-run';
 import { pushRun } from './queue';
@@ -41,14 +41,24 @@ async function finalize(run: RunRecord, work: Work): Promise<void> {
 }
 
 /**
+ * The run, if there's still something to do. If its import was deleted while a batch was being written,
+ * that batch stored its cells after the delete, so they're cleared here (05-SECURITY T10).
+ */
+async function activeRun(runId: string): Promise<RunRecord | null> {
+  const run = await getRun(runId);
+  if (run === null) log('run_deleted', { runId, count: await deleteCells(runId) });
+  return run !== null && isActive(run) ? run : null;
+}
+
+/**
  * Runs or resumes a run of any kind. Every step can be repeated safely, and the position only moves
  * after a batch is stored.
  */
 export async function processRun(runId: string, now: () => number = Date.now): Promise<void> {
   const started = now();
-  const run = await getRun(runId);
-  if (run === null || !isActive(run)) {
-    log('run_skipped', { runId, status: run?.status ?? 'MISSING' });
+  const run = await activeRun(runId);
+  if (run === null) {
+    log('run_skipped', { runId });
     return;
   }
   const work = await workFor(run);
@@ -60,8 +70,7 @@ export async function processRun(runId: string, now: () => number = Date.now): P
     cursor = done.cursor;
     await advanceRun(runId, cursor);
     log('run_batch', { runId, count: done.count });
-    const current = await getRun(runId);
-    if (current === null || !isActive(current)) {
+    if ((await activeRun(runId)) === null) {
       log('run_stopped', { runId });
       return;
     }
@@ -75,8 +84,8 @@ export async function processRun(runId: string, now: () => number = Date.now): P
 }
 
 export async function failRun(runId: string, code: string): Promise<void> {
-  const run = await getRun(runId);
-  if (run === null || !isActive(run)) return;
+  const run = await activeRun(runId);
+  if (run === null) return;
   if (!(await finishRun(runId, { status: 'FAILED', countsJson: null, errorCode: code, at: new Date() }))) return;
   await insertAudit({
     id: randomUUID(),

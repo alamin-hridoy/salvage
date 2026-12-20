@@ -30,8 +30,27 @@ async function continueRun(runId: string, retryCount: number): Promise<Invocatio
   }
 }
 
-/** Queue consumer for `salvage-runs` (function `runner`, timeoutSeconds 900, consumer-only). */
+/**
+ * Forge writes the message of an unhandled error to the app logs, and a database error may quote a
+ * value. So only the code gets out (05-SECURITY T6).
+ */
+class RunnerError extends Error {
+  override readonly name = 'RunnerError';
+  constructor(error: unknown) {
+    super(errorCode(error));
+  }
+}
+
+/** Queue consumer for `salvage-runs` (function `runner`, timeoutSeconds 900, consumer-only). Throws to be retried. */
 export async function handler(event: AsyncEvent): Promise<InvocationError | undefined> {
+  try {
+    return await handle(event);
+  } catch (error) {
+    throw new RunnerError(error);
+  }
+}
+
+async function handle(event: AsyncEvent): Promise<InvocationError | undefined> {
   const parsed = parseRunnerEvent(event.body);
   if (parsed === null) {
     // Malformed events are dropped, not retried: retrying can't fix them.
@@ -41,9 +60,6 @@ export async function handler(event: AsyncEvent): Promise<InvocationError | unde
   switch (parsed.kind) {
     case 'migrate':
       await runMigrations();
-      return undefined;
-    case 'ping':
-      log('runner_ping', { runId: parsed.runId, queueJobId: event.jobId });
       return undefined;
     case 'run':
       return continueRun(parsed.runId, event.retryContext?.retryCount ?? 0);

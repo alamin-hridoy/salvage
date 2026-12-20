@@ -33,18 +33,16 @@ describe('runner consumer', () => {
     expect(mocks.runMigrations).toHaveBeenCalledTimes(1);
   });
 
-  it('lets a migration failure propagate so async events retry', async () => {
-    mocks.runMigrations.mockRejectedValue(new Error('ddl rate limit'));
-    await expect(consumer(event({ kind: 'migrate' }))).rejects.toThrow('ddl rate limit');
-  });
-
-  it('logs only the runId for a ping', async () => {
-    await consumer(event({ kind: 'ping', runId: RUN_ID }));
-    expect(logs.map((l) => JSON.parse(l) as unknown)).toEqual([{ event: 'runner_ping', runId: RUN_ID, queueJobId: 'job-1' }]);
+  it('lets a failure propagate so async events retry, but only its code: Forge logs unhandled errors', async () => {
+    mocks.runMigrations.mockRejectedValue(Object.assign(new Error("Data too long: 'secret cell'"), { code: 'SQL_EXECUTION_ERROR' }));
+    const error = await consumer(event({ kind: 'migrate' })).catch((e: unknown) => e);
+    expect(error).toMatchObject({ name: 'RunnerError', message: 'SQL_EXECUTION_ERROR' });
+    expect((error as Error).cause).toBeUndefined();
+    expect((error as Error).stack).not.toContain('secret cell');
   });
 
   it('drops a malformed event without retrying or leaking its body', async () => {
-    await expect(consumer(event({ kind: 'ping', runId: RUN_ID, data: ['secret cell'] }))).resolves.toBeUndefined();
+    await expect(consumer(event({ kind: 'run', runId: RUN_ID, data: ['secret cell'] }))).resolves.toBeUndefined();
     expect(mocks.runMigrations).not.toHaveBeenCalled();
     expect(logs.join('\n')).not.toContain('secret cell');
   });

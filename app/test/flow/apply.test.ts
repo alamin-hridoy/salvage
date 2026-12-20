@@ -215,10 +215,51 @@ describe('rollback', () => {
   });
 });
 
+describe('deleting an import', () => {
+  const left = () => db.all('SELECT COUNT(*) AS n FROM cells')[0]?.n;
+
+  it('leaves nothing behind when a cancelled run is still writing a batch', async () => {
+    const { jobId, dryRunId } = await dryRun();
+    const applyId = await write(jobId, 'APPLY', dryRunId);
+    jira().onWrite = async () => {
+      jira().onWrite = null;
+      await call('cancelRun', { runId: applyId });
+      await call('deleteJob', { jobId });
+    };
+    await drain();
+    expect(jira().writes().length).toBeGreaterThan(0);
+    expect(left()).toBe(0);
+  });
+
+  it('also when that batch fails, whether Forge tries again or not', async () => {
+    for (const retryCount of [0, 3]) {
+      const { jobId, dryRunId } = await dryRun();
+      const applyId = await write(jobId, 'APPLY', dryRunId);
+      const event = hold.events[0];
+      jira().failures.push({ status: 500, method: 'PUT', match: /issue\/50004$/, afterwards: true });
+      jira().onWrite = async () => {
+        jira().onWrite = null;
+        await call('cancelRun', { runId: applyId });
+        await call('deleteJob', { jobId });
+      };
+      const failure = await drain(retryCount).catch((error: unknown) => error);
+      if (retryCount === 0) {
+        expect(failure).toMatchObject({ message: 'JIRA_500' });
+        if (event !== undefined) hold.events.push(event);
+        await drain(1);
+      }
+      expect(left()).toBe(0);
+      jira().reset();
+    }
+  });
+});
+
 describe('audit', () => {
   it('lists every step with names, page by page, and no cell values', async () => {
     const { jobId, dryRunId } = await dryRun();
-    await write(jobId, 'APPLY', dryRunId);
+    const applyId = await write(jobId, 'APPLY', dryRunId);
+    await drain();
+    await write(jobId, 'ROLLBACK', applyId);
     await drain();
     const lines: AuditData['lines'] = [];
     let after: AuditData['next'] = null;
@@ -227,8 +268,8 @@ describe('audit', () => {
       lines.push(...page.lines);
       after = page.next;
     } while (after !== null);
-    expect(lines).toHaveLength(9);
-    expect(new Set(lines.map((l) => l.id)).size).toBe(9);
+    expect(lines).toHaveLength(11);
+    expect(new Set(lines.map((l) => l.id)).size).toBe(11);
     const finished = lines.find((l) => l.action === 'RUN_FINISHED' && l.details.kind === 'APPLY');
     expect(finished).toMatchObject({ actorId: 'salvage', actorName: null, jobName: 'Risk', details: { APPLIED: 183, status: 'DONE' } });
     const started = lines.find((l) => l.action === 'RUN_STARTED' && l.details.kind === 'APPLY');

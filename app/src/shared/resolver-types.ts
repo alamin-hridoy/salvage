@@ -50,15 +50,6 @@ export type ResolverResult<T> =
   | { ok: true; schemaReady: false }
   | { ok: false; error: ResolverError; detail?: ErrorDetail };
 
-export interface HelloData {
-  message: string;
-}
-
-export interface PingData {
-  auditRows: number;
-  runId: string;
-}
-
 export interface JobSummary {
   id: string;
   name: string;
