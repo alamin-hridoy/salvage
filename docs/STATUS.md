@@ -11,16 +11,17 @@ Update at the end of every milestone. Newest entry first.
 | M4 Apply, snapshots, rollback, audit | done, proven on the demo site | 2026-12-20 | branch m4-apply, deployed to development (5.0.0); check = 183 APPLIED, then rollback with ACME-3 as DRIFT |
 | M5 Rovo agent (MCP cut, ADR-008) | done, proven in Rovo Chat | 2026-12-20 | branch m5-agent, deployed to development (5.1.0); check = 06-TEST-PLAN §3 step 7 |
 | M6 DC export recipes | built, not run on a real Jira Data Center | 2026-12-20 | branch m6-recipes, deployed to development; PostgreSQL and MySQL only (ADR-008) |
-| M7 Hardening (Marketplace cut, ADR-008) | done, in production | 2026-12-20 | development 6.2.0, production 3.0.0; not tested without Rovo or as a non-admin |
+| M7 Hardening (Marketplace cut, ADR-008) | done, in production | 2026-12-20 | development 6.2.0, production 3.1.0; not tested without Rovo or as a non-admin |
 | M8 Demo + submission | video recorded, publishing and submission open | 2026-12-20 | README, PRIVACY, 09-VIDEO-SHOT-LIST, 10-DEVPOST |
 
 ## Log
 <!-- YYYY-MM-DD — milestone — what changed, what was cut, risks, verified facts moved in FORGE-NOTES -->
-- 2026-12-20 — production 3.0.0, installation link and video — **The README's full run works on the production version**, installed fresh on the demo site.
+- 2026-12-20 — production 3.1.0, installation link and video — **The README's full run works on the production version**, installed fresh on the demo site.
   - **Production run, without Rovo Chat:** ready 19 seconds after the first opening, storage setup included. 145, 11, 1, 16, 2 in the dry run, 145 written, then 144 restored and 1 drift. Read back from Jira: only the score changed by hand differs from the start.
-  - **Installation link:** created, and in the README and the Devpost text. Its page shows the right permissions and contacts. Tested on the demo site after removing both versions, because the link refuses a site that already has the app (V54): it installed production 3 in about a minute. Development isn't installed there any more.
+  - **Installation link:** created, and in the README and the Devpost text. Its page shows the right permissions and contacts. Tested on the demo site after removing both versions, because the link refuses a site that already has the app (V54): it installed production 3.0.0 in about a minute. Development isn't installed there any more.
   - **Account reports (ADR-014):** Atlassian requires these from every app that stores personal data (V46). Salvage reports its stored accounts every week and erases closed ones. Tested on the demo site with Atlassian's test accounts (V51). This added the scope `report:personal-data`, so both environments got a new major version.
-  - **Video:** 2:50, with captions, recorded on development 6.2.0. 183 values written, then 182 restored and 1 drift. Five frames of it are in `docs/media/` for the Devpost gallery.
+  - **Dropdowns and tabs:** all 17 dropdowns open fully, also next to the Rovo panel and in a small window. Every visited tab stayed underlined, because of the tabs package (V55). Fixed in 3.1.0, which changes nothing else. The installation link stayed the same, and the developer console shows that it now stands for this deployment.
+  - **Video:** 2:55, with captions, recorded on production 3.1.0. 183 values written, then 182 restored and 1 drift. Five frames of it are in `docs/media/` for the Devpost gallery.
   - **Known weakness:** the agent can still merge two old values into one option. In one take it mapped both Critical and Extreme to Severe, although its prompt says not to. It named both in its answer, and the approval dialog lists them. So the prompt only lowers the chance, and the person who approves has to look.
   - **Open:** public repository (the support and privacy links on the install page point to it), YouTube upload, submission. Not tested: a site without Rovo, a non-admin user, whether Jira sends no emails during an apply (V11), and the recipes on a real Data Center.
 - 2026-12-20 — rehearsal on the demo site — **The whole flow works on a real Jira** (06-TEST-PLAN §3, steps 1–5, 7 and 9), on development 5.3.0 and 5.4.0.

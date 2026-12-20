@@ -1,6 +1,6 @@
 # 09 — Video shot list
 
-**Recorded on 2026-12-20:** 2:50, with captions instead of a voice. The scenes are the ones below, in the same order, and the numbers match. The captions are shorter than the lines under "Say".
+**Recorded on 2026-12-20:** 2:55, with captions instead of a voice. The scenes are the ones below, in the same order, and the numbers match. The captions are shorter than the lines under "Say".
 
 For a new take: target 4:30 with a voice. Judges may stop at 5:00, so stay under it. Record each scene on its own and cut out the waiting.
 
