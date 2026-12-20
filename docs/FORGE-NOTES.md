@@ -22,10 +22,9 @@
 | `POST /rest/api/3/issue/properties/multi` sets **different** property values per issue. It's async (303 + Location task), max 10 properties per issue. v1 uses per-issue PUT; `multi` is an optimisation. | REST v3 issue properties; RFC-145 |
 | Native CSV import updates existing issues only via admin External System Import with the Issue Key mapped; it needs a Summary column | Atlassian CSV import docs + community answers |
 | User search by email: `GET /rest/api/3/user/search?query=<email>`, one email per call, active users only. `read:jira-user` gives emails only where profile visibility allows. The `Get user email` APIs need `read:email-address:jira` and asApp. We don't need email *reads*, only search by email. | profile-visibility; community threads |
-| Forge MCP docs server: `https://mcp.atlassian.com/v1/forge/mcp` (http, no auth) | ai-development-toolkit/forge-mcp |
 | Codegeist rules (see 07-CODEGEIST) | codegeist2026.devpost.com/rules |
 
-## Verified in M0 (2026-12-05, forge-docs MCP; "spike" = still to prove on the demo site)
+## Verified in M0 (2026-12-05, Forge docs; "spike" = still to prove on the demo site)
 All URLs are under `https://developer.atlassian.com/platform/forge/`.
 
 | # | Fact | Source |
@@ -56,14 +55,14 @@ All URLs are under `https://developer.atlassian.com/platform/forge/`.
 | — | `forge create -t <product>-<module>-custom-ui -s <devSpaceId> -y -d <dir> <name>` runs without prompts. It always creates a **new** directory. | forge-development-guide (MCP) "Development setup" |
 | — | Lifecycle events: `avi:forge:installed:app` (payload `installerAccountId`) and `avi:forge:upgraded:app` (major versions only). asApp calls in the installed handler may get 401/403 until the app user is provisioned, so retry. | events-reference/life-cycle/ |
 
-## Verified for M1 (2026-12-11, forge-docs MCP)
+## Verified for M1 (2026-12-11, Forge docs)
 | # | Fact | Source |
 |---|---|---|
-| V23 | `GET /rest/api/3/myself` needs the classic scope **`read:jira-user`** (granular alternatives are Beta). Response field `emailAddress` "may be returned as null" depending on the user's privacy settings, so "Load demo data" needs a fallback (admin types the email). The operation is exempt from app access rules. Adding the scope means `forge install --upgrade` with consent. M3's user search needs the same scope. | REST v3 OpenAPI via forge MCP `get-api-required-scopes` + `fetch-api-operation` (getCurrentUser) |
+| V23 | `GET /rest/api/3/myself` needs the classic scope **`read:jira-user`** (granular alternatives are Beta). Response field `emailAddress` "may be returned as null" depending on the user's privacy settings, so "Load demo data" needs a fallback (admin types the email). The operation is exempt from app access rules. Adding the scope means `forge install --upgrade` with consent. M3's user search needs the same scope. | REST v3 OpenAPI file (getCurrentUser) |
 | V24 | Forge SQL bulk insert: Atlassian's own guidance is **one multi-row `INSERT … VALUES (?, ?), (?, ?)…`** with all values bound as parameters, because only one statement per request is allowed. In `@forge/sql` 4.0.11 `bindParams(...args)` is **variadic** (`sql-statement.d.ts`), so spread the flat array; the doc example passes an array. Request size limit 1 MiB still applies. | storage-reference/sql-migration-guide/ (part 6) ; limits-sql/ ; app/node_modules/@forge/sql/out/sql-statement.d.ts |
 
-## Verified for M2/M3 (2026-12-18, forge-docs MCP + the Jira REST v3 OpenAPI file)
-REST sources: `https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json` and forge MCP `fetch-api-operation` / `get-api-required-scopes`. "Spike" = still to prove on the demo site.
+## Verified for M2/M3 (2026-12-18, Forge docs + the Jira REST v3 OpenAPI file)
+REST sources: `https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json` and Forge docs. "Spike" = still to prove on the demo site.
 
 | # | Fact | Source |
 |---|---|---|
@@ -83,7 +82,7 @@ REST sources: `https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3
 | V31 | `GET /field` lists system and custom fields, scope `read:jira-work`. `scope.project` is set on fields that belong to one team-managed project. | REST v3 (getFields) |
 | V32 | The Custom UI iframe sandbox includes **`allow-downloads`** ("Allows downloads to be started via a user gesture"), so "Download plan CSV" needs no manifest change. `allow-popups` isn't there. | custom-ui/iframe/ |
 
-## Verified for M4 (2026-12-20, forge MCP `fetch-api-operation` / `get-api-required-scopes` on the REST v3 OpenAPI file)
+## Verified for M4 (2026-12-20, the Jira REST v3 OpenAPI file)
 | # | Fact | Source |
 |---|---|---|
 | V33 | `PUT /rest/api/3/issue/{id}`, scope `write:jira-work`. Body `{fields: {…}}`. **204 with no body** on success. 400 carries `errorMessages` and `errors` by field ID; also 403, 404, 409 (conflicting update), 422. Doesn't check screens. Needs Browse projects and Edit issues. | REST v3 (editIssue) |
@@ -92,7 +91,7 @@ REST sources: `https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3
 | V36 | `GET /rest/api/3/user/bulk?accountId=…&accountId=…`, scope `read:jira-user`, default page size 10, so we set `maxResults`. Marked experimental. Used only for names in the Audit tab, which works without them. | REST v3 (bulkGetUsers) |
 | V16 | **Installation link:** deploy to production, then developer console → the app → Distribution → Edit → **Sharing** → choose Jira → copy the link. "Sharing within organization" isn't enough for judges. Apps submitted to the Marketplace can't use a link. Development and staging deployments expire from Feb 1, 2027; production doesn't. | distribute-your-apps/ ; staging-and-production-apps/ |
 
-## Verified for M5 (2026-12-20, forge-docs MCP)
+## Verified for M5 (2026-12-20, Forge docs)
 | # | Fact | Source |
 |---|---|---|
 | V37 | **An action's payload holds its inputs plus a `context` object** (`cloudId`, `moduleKey`, and `jira` or `confluence` when the user has a page open). So action input schemas drop unknown keys; a strict schema would refuse every call. The user's ID is in the function's second argument, at `principal.accountId`. Inputs come from the language model: "never rely on values passed as inputs to perform critical checks like authorization". | manifest-reference/modules/rovo-action/ ; function-reference/arguments/ |
@@ -113,7 +112,7 @@ REST sources: `https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3
 
 **V17 follow-up (2026-12-18, local browser run with `style-src 'self'`):** every Atlaskit component we use works without `unsafe-inline`. The only blocked style is the one `@atlaskit/modal-dialog` adds to stop the page behind a dialog from scrolling. That's cosmetic, so we don't ask for the extra permission.
 
-## Verified for M7 (2026-12-20, forge-docs MCP)
+## Verified for M7 (2026-12-20, Forge docs)
 | # | Fact | Source |
 |---|---|---|
 | V44 | **Storage after a deletion:** when an app is uninstalled, its Forge storage is kept for 28 days and then destroyed. Data an app deletes itself is gone for the app at once; Atlassian keeps a recoverable copy until the end of its retention period. A new installation starts empty. | storage-reference/hosted-storage-data-lifecycle/ ; storage-reference/ |
@@ -123,7 +122,7 @@ REST sources: `https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3
 ## To verify in M0 (or the milestone that first needs it)
 | # | Question | How | Status |
 |---|---|---|---|
-| V1 | Current Node runtime name for `app.runtime.name` | forge-docs MCP + `forge lint` | verified 2026-12-05 (docs) + 2026-12-11 (`forge lint`) |
+| V1 | Current Node runtime name for `app.runtime.name` | Forge docs + `forge lint` | verified 2026-12-05 (docs) + 2026-12-11 (`forge lint`) |
 | V2 | `jira:adminPage` with a Custom UI `resource` + `resolver` | forge-docs; deploy a hello page | verified (docs) 2026-12-05; deploy spike pending |
 | V3 | Forge SQL manifest declaration (`modules.sql` with `engine: mysql`?), `@forge/sql` API (`sql.prepare().bindParams().execute()`?), `migrationRunner` usage, `MEDIUMTEXT`, inline `INDEX`, `BOOLEAN` | forge-docs + a spike migration | verified (docs) 2026-12-05 (V3a–V3e); inline `INDEX` in `CREATE TABLE` works on the demo site (v006, v007 applied 2026-12-18) |
 | V4 | Consumer manifest shape for `@forge/events` v2: `function:` vs `resolver: {function, method}` | forge-docs async-events-api-version-2-upgrade | verified 2026-12-05 |

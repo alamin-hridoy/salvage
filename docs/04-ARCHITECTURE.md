@@ -63,7 +63,7 @@ app/
   test/                        # vitest, fixtures copied from /fixtures
 scripts/
   seed-demo.ts                 # laptop-only: creates demo project/fields/issues via REST + API token
-docs/ prompts/ fixtures/
+docs/ fixtures/
 ```
 
 ## Manifest sketch
