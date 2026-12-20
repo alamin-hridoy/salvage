@@ -52,7 +52,7 @@ Recording tips:
 ## Devpost text and judge instructions
 Ready to paste: [10-DEVPOST.md](10-DEVPOST.md). The README holds the same steps.
 
-**Install link longevity:** deploy to the **production** environment and keep it deployed through Feb 3, 2027. Demo sites expire after 90 days, which is fine, but the judges' installs use the production deployment. The first production deploy was on 2026-12-20 (2.0.0). The hardened build still has to follow, then the link.
+**Install link longevity:** deploy to the **production** environment and keep it deployed through Feb 3, 2027. Demo sites expire after 90 days, which is fine, but the judges' installs use the production deployment. Production has the hardened build since 2026-12-20 (2.1.0). The link still has to be created.
 
 ## Marketplace listing
 Cut on 2026-12-11 (ADR-008). If it comes back later:
