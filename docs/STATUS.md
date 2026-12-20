@@ -11,11 +11,18 @@ Update at the end of every milestone. Newest entry first.
 | M4 Apply, snapshots, rollback, audit | built, demo-site check open | 2026-12-20 | branch m4-apply, deployed to development (5.0.0); check = 183 APPLIED, then rollback with ACME-3 as DRIFT |
 | M5 Rovo agent (MCP cut, ADR-008) | built, Rovo Chat check open | 2026-12-20 | branch m5-agent, deployed to development (5.1.0); check = 06-TEST-PLAN §3 step 7 |
 | M6 DC export recipes | built, not run on a real Jira Data Center | 2026-12-20 | branch m6-recipes, deployed to development; PostgreSQL and MySQL only (ADR-008) |
-| M7 Hardening (Marketplace cut, ADR-008) | not started | | |
-| M8 Demo + submission | not started | | |
+| M7 Hardening (Marketplace cut, ADR-008) | built, production deploy and second-site test open | 2026-12-20 | branch m7-submission, deployed to development (5.3.0) |
+| M8 Demo + submission | texts ready, video and submission open | 2026-12-20 | README, PRIVACY, 09-VIDEO-SHOT-LIST, 10-DEVPOST |
 
 ## Log
 <!-- YYYY-MM-DD — milestone — what changed, what was cut, risks, verified facts moved in FORGE-NOTES -->
+- 2026-12-20 — M7 + M8 preparation — Security review, fixes and texts (ADR-013).
+  - **Review:** no high-severity finding. All 29 entry points check for admin rights first (21 resolvers, 8 actions).
+  - **Fixed:** deleting an import right after cancelling a run could leave cells behind; a database error could have put a value in the app logs; the M0 endpoints and the Diagnostics section are gone. The app has no open npm advisories; 12 remain in the admin page's packages, not in the built page.
+  - **Corrected:** the documents promised an automatic deletion after 30 days, which was cut. The new PRIVACY.md also covers Rovo and the account IDs in the audit trail.
+  - **Written:** README for judges, MIT license, privacy policy, shot list, Devpost text.
+  - **Not proven:** nothing has run against a real Jira site yet, apart from deploys and installs. The numbers in the texts come from tests with a simulated Jira.
+  - **Open:** rehearsal on the demo site, production deploy with M6 and M7, installation link, test on a second site without Rovo, non-admin test, public repository, video, submission. Re-read the rules page in a browser; it refuses automated downloads.
 - 2026-12-20 — M6 — Export recipes (ADR-012).
   - **Done:** six recipes for PostgreSQL and MySQL, the Recipes tab with a copy button, and the agent's eighth action, `generate-export-sql`.
   - **Fixed on the way:** exports with dates couldn't go into date fields, and one user without an email or with a reused username made Salvage refuse the whole user map.
@@ -46,7 +53,6 @@ Update at the end of every milestone. Newest entry first.
 ## Open risks
 - Rovo not available on judges' sites: the app must work without it.
 - Rate limiting on large applies: show an ETA, resumable batches.
-- Name clash for "Salvage" on Marketplace: check in M7.
 - An importer vendor adds Data Center-specific features: move fast, and lean on recipes and rollback in the pitch.
 - **Agent safety screening:** Atlassian screens Rovo agents "at its sole discretion" and can block a deploy or suspend Rovo API use (rovo-agent module docs). A held agent would cost the "Best Agents" bonus and the agent part of the video. The first production deploy went through on 2026-12-20 without a screening message, but Atlassian can still act later. Keep the prompt factual and safety-focused (05-SECURITY rules), and record any screening message verbatim here.
 - **Beta scopes:** the read-only field scopes are in Beta. If a call fails, the fallback is the classic `manage:jira-configuration`, which can also change Jira's configuration. That needs a decision first.

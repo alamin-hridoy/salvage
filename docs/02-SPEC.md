@@ -5,10 +5,9 @@
 |---|---|---|
 | Admin page "Salvage" | `jira:adminPage` (Custom UI) | Jira admins |
 | Rovo agent "Salvage Assistant" | `rovo:agent` + `action` modules | Jira admins, in Rovo Chat |
-| MCP tools (read-only) | `rovo:mcp` exposing a subset of actions | External AI clients, via Atlassian MCP |
 | Background runner | `consumer` + `function` (timeoutSeconds 900) | System |
 
-The admin page has five tabs: **Imports · Recipes · Lookup maps · Runs · Audit**.
+The admin page has four tabs: **Imports · Recipes · Runs · Audit**. Lookup maps belong to an import, so they're uploaded there.
 
 ## 2. Imports (job lifecycle)
 `NEW → PROFILED → MAPPED(DRAFT) → MAPPED(APPROVED) → DRY_RUN_DONE → APPLIED → (ROLLED_BACK)`
@@ -140,7 +139,7 @@ See `docs/08-DC-EXPORT-RECIPES.md`.
   - Dry run in under 10 minutes.
   - Apply in under 60 minutes, rate-limit permitting. Show an estimate.
 - **Permissions:** every resolver and action checks ADMINISTER via `/rest/api/3/mypermissions` (asUser).
-- **Data retention:** source rows, plans and snapshots are auto-deleted 30 days after the last run (scheduled trigger), with a banner in the UI. Audit lines stay.
+- **Data retention:** source rows, plans and snapshots stay until an admin deletes the import ("Delete" on the Imports tab) or uninstalls the app. Audit lines stay until the uninstall. The 30-day auto-purge was cut (ADR-008).
 - **Accessibility:** use Atlaskit components with keyboard navigation, and label every control.
 
 ## 10. Cut lines (if behind schedule, cut in this order)

@@ -55,7 +55,6 @@ app/
     runner/write-run.ts        # what an apply or rollback batch does
     runner/consumer.ts         # queue consumer: migrate | DRY_RUN | APPLY | ROLLBACK batches
     runner/lifecycle.ts        # install/upgrade trigger -> push a migrate event (ADR-007)
-    runner/purge.ts            # scheduled retention purge
     rovo/actions.ts            # one exported handler per action
     rovo/failure-text.ts       # failures as sentences the agent can pass on
   resources/agent/prompt.md    # agent prompt, referenced as resource:agent-prompt;prompt.md (outside src/:
@@ -108,14 +107,6 @@ modules:
       description: Lists recent Salvage imports with status, row counts and the latest run summary.
       inputs: {}                        # verify empty inputs are allowed
     # ... one entry per action (see "Rovo actions" below)
-  rovo:mcp:
-    - key: salvage-mcp
-      name: Salvage (read-only)
-      tools:                            # read-only subset only
-        - list-imports
-        - get-import-profile
-        - get-dry-run-report
-        - generate-export-sql
   consumer:
     - key: salvage-runner
       queue: salvage-runs
@@ -126,10 +117,6 @@ modules:
       events:
         - avi:forge:installed:app
         - avi:forge:upgraded:app
-  scheduledTrigger:
-    - key: salvage-purge
-      function: purge
-      interval: day
   sql:                                  # verified V3a (adding it is a major version)
     - key: main
       engine: mysql
@@ -141,9 +128,6 @@ modules:
       timeoutSeconds: 900               # allowed only for consumer/scheduled-only functions
     - key: on-lifecycle
       handler: runner/lifecycle.handler
-    - key: purge
-      handler: runner/purge.handler
-      timeoutSeconds: 300
     - key: act-list-imports
       handler: rovo/actions.listImports
     # ... one function per action
@@ -157,7 +141,6 @@ permissions:
     - read:jira-work
     - write:jira-work
     - read:jira-user
-    - storage:app
     - read:field:jira                   # field contexts and options, read-only (V10)
     - read:custom-field-contextual-configuration:jira
     - read:field.option:jira

@@ -7,7 +7,7 @@ All the data here is invented. The story: Acme's Data Center site used a risk-re
 |---|---|
 | `risk-register-export.csv` | 35 rows, as if exported with the `customFieldValuesWide` recipe (dates reformatted to dd/MM/yyyy to exercise the date transform). It has deliberate problems. |
 | `issue-id-map.csv` | Data Center issue ID → Cloud key, from the `issueIdMap` recipe. Includes `10040 → ACME-999`, which doesn't exist. `10031` is missing on purpose. |
-| `user-map.csv` | Data Center username → email. `{{ADMIN_EMAIL}}` is replaced by `scripts/seed-demo.ts` with the demo-site admin's email. `bwayne` maps to an address that doesn't exist; `ghost` is absent. |
+| `user-map.csv` | Data Center username → email. "Load demo data" replaces `{{ADMIN_EMAIL}}` with your email. If you upload the file yourself, replace it in a copy first (command in `docs/09-VIDEO-SHOT-LIST.md`). `bwayne` maps to an address that doesn't exist; `ghost` is absent. |
 | `expected-cells.csv` | Expected dry-run status and code for every (row, target) cell. |
 | `expected-dry-run.json` | Expected totals. |
 | `oracle.py` | A small, independent reference implementation of SPEC §4–5 that generated the expected files. It's a second opinion for differential testing. **Don't port it.** If the spec changes, update it and regenerate with `python3 -I oracle.py`. |

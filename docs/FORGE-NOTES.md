@@ -113,6 +113,13 @@ REST sources: `https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3
 
 **V17 follow-up (2026-12-18, local browser run with `style-src 'self'`):** every Atlaskit component we use works without `unsafe-inline`. The only blocked style is the one `@atlaskit/modal-dialog` adds to stop the page behind a dialog from scrolling. That's cosmetic, so we don't ask for the extra permission.
 
+## Verified for M7 (2026-12-20, forge-docs MCP)
+| # | Fact | Source |
+|---|---|---|
+| V44 | **Storage after a deletion:** when an app is uninstalled, its Forge storage is kept for 28 days and then destroyed. Data an app deletes itself is gone for the app at once; Atlassian keeps a recoverable copy until the end of its retention period. A new installation starts empty. | storage-reference/hosted-storage-data-lifecycle/ ; storage-reference/ |
+| V45 | **Unhandled errors are written to the app logs** at level Error, so their message must never hold a value. | view-app-logs/ |
+| V46 | Apps that store personal data must report the account IDs through the personal data reporting API, every 7 days by default (`privacy.reportPersonalData` in `@forge/api`). Not built; needed before a Marketplace listing. | cloud/jira/platform/user-privacy-developer-guide/ ; runtime-reference/privacy-api/ |
+
 ## To verify in M0 (or the milestone that first needs it)
 | # | Question | How | Status |
 |---|---|---|---|

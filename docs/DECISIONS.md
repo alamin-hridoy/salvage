@@ -143,3 +143,17 @@
 **Consequences:**
 - Field names with other characters, for example `Größe` or `R&D`, aren't accepted. The message says to generate the SQL with a similar name and correct it by hand.
 - `npm run check:recipes` runs every recipe on temporary PostgreSQL and MySQL containers and feeds the results to the import code. It needs Docker, so it isn't part of `npm run check`.
+
+## ADR-013 — Security review: what was fixed and what is accepted (2026-12-20)
+**Context:** the M7 review went through T1–T11 of 05-SECURITY. It found no high-severity problem, two bugs, leftovers from M0 and wrong privacy claims.
+
+**Decision:**
+1. **Deleted means deleted.** A run whose import is gone clears the cells its last batch stored. The delete also clears cells twice, before and after it removes the runs.
+2. **The background job throws only a code.** Forge writes the message of an unhandled error to the app logs, and a database error may quote a value.
+3. **Removed:** the `hello` and `ping` endpoints and the Diagnostics section.
+4. **Accepted: runs read and write as the app** (ADR-004). So an admin can see values from projects they can't open themselves. Only Jira admins can open Salvage, and the privacy policy says it.
+5. **Accepted: 12 npm advisories in the admin page's packages.** They all come through `@forge/bridge` 7.4.0 (`prosemirror-view`, `css-what`, `glob` and what depends on them). None of that code is in the built page, checked by searching the build. npm's only complete fix is an older, incompatible `@forge/bridge`. Check again with every update.
+
+**Consequences:**
+- `npm audit` reports 0 problems for the app and 12 for the admin page.
+- Personal data reporting isn't built. It's needed before a Marketplace listing (FORGE-NOTES V46).
