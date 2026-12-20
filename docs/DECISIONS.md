@@ -125,3 +125,21 @@
 - An import can't be deleted while one of its runs is active.
 - A 5xx that outlasts the retries stops the run instead of guessing. The admin starts a new dry run for the rest, or rolls back.
 - A value someone typed by hand that equals the new value is DRIFT at apply time. It's theirs, so a rollback won't touch it.
+
+## ADR-012 — Recipes have to produce files Salvage accepts (2026-12-20)
+**Context:** comparing the recipe doc with the import code for M6 showed that some exports couldn't be imported.
+- The recipes print dates as `2025-03-10 00:00:00`. SPEC §4 and the recipe doc let a date field use that format, but the code accepted only formats without a time.
+- Salvage refuses a user map with an empty email, or with two emails for one name. One user without an email, or a reused username, would block the whole file.
+- A field called "Order" gave the column alias `order`, which MySQL refuses.
+- 05-SECURITY and the recipe doc allowed different characters in field names.
+
+**Decision:**
+1. A `date` transform accepts a format with a time and drops the time. A time zone offset stays forbidden, because it could change the day. The suggester matches such columns with date fields.
+2. The user map recipe leaves out users without an email. A name that is one person's key and another person's username goes to the person with the key, because user fields hold keys.
+3. Aliases that are reserved words in MySQL 8.4 get `_value`.
+4. Field names follow the recipe doc, which also allows `(`, `)` and `/`. Quotes, semicolons and backslashes stay forbidden, and values are escaped as well.
+5. The generator runs in the browser and in the agent's action from the same code. No resolver is needed.
+
+**Consequences:**
+- Field names with other characters, for example `Größe` or `R&D`, aren't accepted. The message says to generate the SQL with a similar name and correct it by hand.
+- `npm run check:recipes` runs every recipe on temporary PostgreSQL and MySQL containers and feeds the results to the import code. It needs Docker, so it isn't part of `npm run check`.

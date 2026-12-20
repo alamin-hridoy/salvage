@@ -99,6 +99,18 @@ REST sources: `https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3
 | V38 | An action returns "any string or JSON object", up to 5 MB. Salvage keeps replies under 8 KB. Agents started by an Automation rule don't call actions with the verbs CREATE, UPDATE, DELETE or TRIGGER, so there the agent can read imports and reports, but can't save a draft or start a dry run. | manifest-reference/modules/rovo-action/ |
 | V39 | Atlassian does safety screening on agents "at our sole discretion" and can prevent a deploy or suspend Rovo API use. It tells you the issue "where possible". | manifest-reference/modules/rovo-action/ (warning) |
 
+## Verified for M6 (2026-12-20, Atlassian Data Center docs and knowledge base, read in full)
+| # | Fact | Source |
+|---|---|---|
+| V21 | Issue properties are in **`entity_property` with `entity_name = 'IssueProperty'`**. Columns `entity_name`, `entity_id`, `property_key`, `json_value`; `entity_id` is `jiraissue.id`. | confluence.atlassian.com/display/PORTFOLIOKB/Relevant+SQL+queries+for+Jira+Advanced+Roadmap+Plans ; jira.atlassian.com/browse/JRASERVER-64928 |
+| V22 | An Active Objects table is `AO_<6 hex>_<ENTITY>`. The 6 characters are the last ones of the MD5 of the plugin key, **or of the module's `namespace` attribute if it has one**, and apps built with jira-maven-plugin use the bundle's symbolic name. So the prefix doesn't prove which app owns a table, and Salvage lists tables without naming an app. | developer.atlassian.com/server/framework/atlassian-sdk/table-names/ |
+| V40 | `customfieldvalue`: `stringvalue` varchar(255), `numbervalue` decimal(18,6), `textvalue` longtext, `datevalue` datetime (MySQL types; the pages give none for PostgreSQL). A field with several values has one row per value. `customfieldoption` has `id`, `customfield`, `customvalue`. Atlassian's query joins it on the option ID in `stringvalue`. | developer.atlassian.com/server/jira/platform/database-custom-fields/ ; support.atlassian.com/jira/kb/how-to-retrieve-all-custom-field-configurations-and-custom-field-values-in-jira-data-center-from-the-database/ |
+| V41 | The issue key is `project.pkey`, a dash and `jiraissue.issuenum`. `jiraissue` also has its own `pkey` column; we don't use it. | same knowledge base article ; developer.atlassian.com/server/jira/platform/database-issue-fields/ |
+| V42 | `app_user` links `user_key` to `lower_user_name`, which links to `cwd_user.lower_user_name`. `cwd_user` has `email_address` and `active`, and Atlassian's queries use `active = '1'` for active users. **User fields hold the user key** in `stringvalue`. The same username can be in several directories. | developer.atlassian.com/server/jira/platform/database-user-and-group-tables/ ; confluence.atlassian.com/jirakb/get-list-of-licensed-users-in-jira-data-center-278695452.html ; confluence.atlassian.com/cloudkb/how-to-find-jira-content-associated-with-a-particular-user-in-jira-data-center-1116278248.html (last two: search result text, page not opened) |
+| V43 | The Custom UI iframe has the `clipboard-write` feature policy, so "Copy SQL" needs no manifest change. | custom-ui/iframe/ |
+
+**Not proven:** the recipes ran on real PostgreSQL 16 and MySQL 8.4 servers (`npm run check:recipes`), but with an invented schema built from V21 and V40–V42. They haven't run against a real Jira Data Center database.
+
 **V17 follow-up (2026-12-18, local browser run with `style-src 'self'`):** every Atlaskit component we use works without `unsafe-inline`. The only blocked style is the one `@atlaskit/modal-dialog` adds to stop the page behind a dialog from scrolling. That's cosmetic, so we don't ask for the extra permission.
 
 ## To verify in M0 (or the milestone that first needs it)
@@ -124,5 +136,5 @@ REST sources: `https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3
 | V18 | Does `mypermissions?permissions=ADMINISTER` asUser work inside resolvers and actions? | spike | docs: scope + response shape verified; spike pending |
 | V19 | Forge SQL maximum row size (TiDB txn-entry-size); keep `data_json` per row well under it | limits-sql | verified 2026-12-05: 6 MiB per row (see V3f) |
 | V20 | Jira app rate limiting model in late 2026 (points/cost based?) and headers to read | developer.atlassian.com rate-limiting | verified (docs) 2026-12-18 |
-| V21 | Data Center: `entity_property.entity_name` value for issue properties ('IssueProperty'?) | Atlassian Data Center docs/KB | open |
-| V22 | Data Center: rule for the AO table prefix from the plugin key | Atlassian Data Center docs | open |
+| V21 | Data Center: `entity_property.entity_name` value for issue properties ('IssueProperty'?) | Atlassian Data Center docs/KB | verified (docs) 2026-12-20 |
+| V22 | Data Center: rule for the AO table prefix from the plugin key | Atlassian Data Center docs | verified (docs) 2026-12-20: not reliable enough to name an app |

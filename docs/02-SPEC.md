@@ -55,7 +55,7 @@ The admin page has five tabs: **Imports · Recipes · Lookup maps · Runs · Aud
 Every transform is a pure function `(raw: string, ctx) → { ok: value } | { error: code, detail }`. Each first trims, unless `trim: false`.
 - `text`: optional `maxLength`. Over the limit gives ERROR `TOO_LONG`; values are never truncated silently.
 - `number`: decimal separator `.` or `,`. Thousands separators are removed only if `thousands` is set.
-- `date`, `datetime`: explicit `format` (for example `dd/MM/yyyy` or `yyyy-MM-dd HH:mm:ss`) and `timezone` for datetimes. A wrong date (31/02) gives ERROR `BAD_DATE`.
+- `date`, `datetime`: explicit `format` (for example `dd/MM/yyyy` or `yyyy-MM-dd HH:mm:ss`) and `timezone` for datetimes. A `date` format may include a time, which is dropped, but no offset (ADR-012). A wrong date (31/02) gives ERROR `BAD_DATE`.
 - `option`: matches the new field's option values (case-insensitive by default). An optional `optionMap {old: new}` is applied first. Unknown values give ERROR `UNKNOWN_OPTION`. Disabled options give ERROR `OPTION_DISABLED`.
 - `multiOption`: `delimiter` (default `;`), then `option` on each part.
 - `labels`: splits on `delimiter` (default `;`). A label with a space gives ERROR `BAD_LABEL`.
@@ -122,7 +122,7 @@ The admin can cancel a dry run. It stops after the current batch.
 ## 8. Recipes (Data Center export SQL)
 See `docs/08-DC-EXPORT-RECIPES.md`.
 - **Inputs:**
-  - Dialect: PostgreSQL, MySQL, SQL Server or Oracle.
+  - Dialect: PostgreSQL or MySQL. SQL Server and Oracle were cut (ADR-008).
   - Recipe kind.
   - Parameters: field name or custom field type key, project keys, property key.
 - **Output:** read-only SQL. The UI shows a copy button and a warning to run it against a replica or read-only user.

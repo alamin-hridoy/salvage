@@ -10,12 +10,18 @@ Update at the end of every milestone. Newest entry first.
 | M3 Transforms + dry run | built, demo-site check open | 2026-12-18 | same deploy; check = 183 OK, 13 NOOP, 26 SKIP, 21 ERROR, 2 CONFLICT |
 | M4 Apply, snapshots, rollback, audit | built, demo-site check open | 2026-12-20 | branch m4-apply, deployed to development (5.0.0); check = 183 APPLIED, then rollback with ACME-3 as DRIFT |
 | M5 Rovo agent (MCP cut, ADR-008) | built, Rovo Chat check open | 2026-12-20 | branch m5-agent, deployed to development (5.1.0); check = 06-TEST-PLAN §3 step 7 |
-| M6 DC export recipes | not started | | |
+| M6 DC export recipes | built, not run on a real Jira Data Center | 2026-12-20 | branch m6-recipes, deployed to development; PostgreSQL and MySQL only (ADR-008) |
 | M7 Hardening (Marketplace cut, ADR-008) | not started | | |
 | M8 Demo + submission | not started | | |
 
 ## Log
 <!-- YYYY-MM-DD — milestone — what changed, what was cut, risks, verified facts moved in FORGE-NOTES -->
+- 2026-12-20 — M6 — Export recipes (ADR-012).
+  - **Done:** six recipes for PostgreSQL and MySQL, the Recipes tab with a copy button, and the agent's eighth action, `generate-export-sql`.
+  - **Fixed on the way:** exports with dates couldn't go into date fields, and one user without an email or with a reused username made Salvage refuse the whole user map.
+  - **Tested:** 714 tests. `npm run check:recipes` runs every recipe on real PostgreSQL 16 and MySQL 8.4 servers in read-only sessions, and the import code accepts the results (16 tests). Recipes tab checked in Chrome with a stand-in for Jira.
+  - **Not proven:** the recipes on a real Jira Data Center database. The test database is invented, built from Atlassian's docs (FORGE-NOTES V21, V40–V42).
+- 2026-12-20 — production — **First production deploy: 2.0.0**, with M5 (commit 1160719). Eligible for Runs on Atlassian. The deploy printed no screening message. Not installed anywhere, and no installation link created yet (V16). The first try failed with a timeout in `forge lint`; the second worked.
 - 2026-12-20 — M5 — The Rovo agent with seven actions.
   - **Done:** list imports, import profile, Jira fields, field options, save a draft mapping, start a dry run, dry-run report. Replies stay under 8 KB. The prompt holds the 05-SECURITY rules word for word, plus the mapping format. The admin page and the agent now share their logic in `src/services/`.
   - **Tested locally:** 643 tests. End to end with the real actions: the agent saves a draft, can't start a dry run before a person approves, then starts one and gets the fixture totals (183 OK, 13 NOOP, 26 SKIP, 21 ERROR, 2 CONFLICT). Nothing was written to Jira. Other tests check that the agent's code doesn't load the file that writes to Jira, and that prompt, manifest and code name the same actions.
@@ -42,7 +48,7 @@ Update at the end of every milestone. Newest entry first.
 - Rate limiting on large applies: show an ETA, resumable batches.
 - Name clash for "Salvage" on Marketplace: check in M7.
 - An importer vendor adds Data Center-specific features: move fast, and lean on recipes and rollback in the pitch.
-- **Agent safety screening:** Atlassian screens Rovo agents "at its sole discretion" and can block a deploy or suspend Rovo API use (rovo-agent module docs). A held agent would cost the "Best Agents" bonus and the agent part of the video. Mitigation: the **first production deploy moves to the end of M5** (it was M7), so screening happens with M6–M8 as buffer. Keep the prompt factual and safety-focused (05-SECURITY rules), and record any screening message verbatim here.
+- **Agent safety screening:** Atlassian screens Rovo agents "at its sole discretion" and can block a deploy or suspend Rovo API use (rovo-agent module docs). A held agent would cost the "Best Agents" bonus and the agent part of the video. The first production deploy went through on 2026-12-20 without a screening message, but Atlassian can still act later. Keep the prompt factual and safety-focused (05-SECURITY rules), and record any screening message verbatim here.
 - **Beta scopes:** the read-only field scopes are in Beta. If a call fails, the fallback is the classic `manage:jira-configuration`, which can also change Jira's configuration. That needs a decision first.
 - **Forge SQL in development is capped at 128 MiB**, and every SELECT times out after 5 s (FORGE-NOTES V3g). The 20k-row performance test was cut on 2026-12-20, so behaviour at that size is untested. Queries are keyset-paged and indexed.
 

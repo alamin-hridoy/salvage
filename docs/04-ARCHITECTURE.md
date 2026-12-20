@@ -24,7 +24,9 @@ app/
       apply/issue-writes.ts    # decides every cell of one issue, groups the rest into requests
       apply/property-write.ts  # merge into or remove from an issue property
       mapping/issue-text.ts    # mapping problems in plain words, for the admin page and the agent
-      recipes/*.ts             # SQL generator per dialect
+      recipes/params.ts        # recipe inputs and their checks (05-SECURITY T7)
+      recipes/build.ts         # writes the SQL for PostgreSQL and MySQL
+      recipes/describe.ts      # names, next steps and export tips, for the tab and the agent
       rovo/inputs.ts           # zod schemas for action inputs
       rovo/replies.ts          # what each action answers, under 8 KB
       rovo/fit.ts              # shortens a reply until it fits
@@ -162,7 +164,7 @@ permissions:
 ```
 
 ## Rovo actions
-All inputs are strings or numbers. Every output is a short JSON string, under 8 KB, with values truncated by `redact.ts`.
+All inputs are strings, except one yes/no setting. Every output is a short JSON string, under 8 KB, with values truncated by `redact.ts`.
 
 | Key | Verb | Inputs | Output | Writes? |
 |---|---|---|---|---|
@@ -173,7 +175,7 @@ All inputs are strings or numbers. Every output is a short JSON string, under 8 
 | save-draft-mapping | UPDATE | jobId, mappingJson | validation result + where to approve it, in words (Jira settings > Apps > Salvage) | **DRAFT mapping only** |
 | run-dry-run | TRIGGER | jobId | runId, or the reason it can't start (needs an APPROVED mapping) | **read-only run** |
 | get-dry-run-report | GET | jobId? or runId? | counts, top error groups with a fix and up to 3 examples each. Without inputs: the newest dry run | no |
-| generate-export-sql (M6) | GET | dialect, kind, params | SQL text | no |
+| generate-export-sql | GET | recipe, database, and fieldNames?, projectKeys?, keyRenames?, pluginKey?, propertyKey?, includeInactiveUsers? | SQL text, what to do with the result, export tips | no |
 
 **How rule 2 is enforced** (`test/write-access.test.ts`, which reads the source files):
 - `rovo/actions.ts` doesn't load the file that writes to Jira, the apply and rollback runner, or any resolver, directly or through other files.
@@ -231,3 +233,4 @@ These are in `DECISIONS.md`:
 - ADR-009: The browser computes the column profile.
 - ADR-010: How mapping and the dry run work (suggester rule, duplicates over the whole run, stored field details, mapping versions).
 - ADR-011: How apply and rollback stay safe (WRITING marker, rollback of stopped runs, quiet edits, one write file).
+- ADR-012: Recipes have to produce files Salvage accepts (dates with a time, user map rules, reserved words).
