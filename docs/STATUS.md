@@ -8,7 +8,7 @@ Update at the end of every milestone. Newest entry first.
 | M1 Upload + profile | in progress | 2026-12-11 | branch m1-upload |
 | M2 Targets, locator, mapping | built, demo-site check open | 2026-12-18 | branch m1-upload, deployed to development (4.0.0) |
 | M3 Transforms + dry run | built, demo-site check open | 2026-12-18 | same deploy; check = 183 OK, 13 NOOP, 26 SKIP, 21 ERROR, 2 CONFLICT |
-| M4 Apply, snapshots, rollback, audit | not started | | |
+| M4 Apply, snapshots, rollback, audit | built, demo-site check open | 2026-12-20 | branch m4-apply, deployed to development (5.0.0); check = 183 APPLIED, then rollback with ACME-3 as DRIFT |
 | M5 Rovo agent + MCP | not started | | |
 | M6 DC export recipes | not started | | |
 | M7 Hardening (Marketplace cut, ADR-008) | not started | | |
@@ -16,6 +16,13 @@ Update at the end of every milestone. Newest entry first.
 
 ## Log
 <!-- YYYY-MM-DD — milestone — what changed, what was cut, risks, verified facts moved in FORGE-NOTES -->
+- 2026-12-20 — M4 — Apply, rollback and the Audit tab (ADR-011).
+  - **Done:** apply and rollback runner (25 issues per batch, snapshot before write, drift checks, resume after a crash), confirm dialogs, live counts with time left, Audit tab with CSV export, results CSV.
+  - **Tested locally:** 565 tests. End to end against a fake Jira: 183 APPLIED; after a manual edit, rollback gives 182 ROLLED_BACK and 1 DRIFT. Also covered: a lost answer after a write, cancel halfway, a failed apply, refused fields, no permission to edit quietly.
+  - **Proven on the demo site:** the deploy and upgrade with `write:jira-work`, and Runs on Atlassian eligibility of 5.0.0.
+  - **Still to prove there:** everything listed under M2 + M3, real writes as the app (V33, V34), whether the app may edit without notifying (V11, V35), and names in the Audit tab (V36).
+  - **Cut:** strict mode and auto-purge (ADR-008), and the 20,000-row performance test on staging (2026-12-20, to protect time for the video). Don't claim tested performance at 20,000 rows.
+  - **Note:** a deploy that adds a scope needs `forge deploy --approve MAJOR_VERSION_RULE`.
 - 2026-12-18 — M2 + M3 — Built as one plan (ADR-010).
   - **Done:** mapping editor with suggestions, previews, draft, and an approve dialog that shows the diff; dry-run worker; Runs tab with progress, problems by cause, a cell table and the plan CSV; the seed script.
   - **Tested locally:** 515 tests. The planner matches all 245 expected cells. A browser walkthrough with the real page, resolvers, SQL (on SQLite) and worker against a fake Jira gave the expected totals and no Jira writes.
@@ -31,6 +38,6 @@ Update at the end of every milestone. Newest entry first.
 - An importer vendor adds Data Center-specific features: move fast, and lean on recipes and rollback in the pitch.
 - **Agent safety screening:** Atlassian screens Rovo agents "at its sole discretion" and can block a deploy or suspend Rovo API use (rovo-agent module docs). A held agent would cost the "Best Agents" bonus and the agent part of the video. Mitigation: the **first production deploy moves to the end of M5** (it was M7), so screening happens with M6–M8 as buffer. Keep the prompt factual and safety-focused (05-SECURITY rules), and record any screening message verbatim here.
 - **Beta scopes:** the read-only field scopes are in Beta. If a call fails, the fallback is the classic `manage:jira-configuration`, which can also change Jira's configuration. That needs a decision first.
-- **Forge SQL in development is capped at 128 MiB**, and every SELECT times out after 5 s (FORGE-NOTES V3g). The 20k-row performance test runs on staging (06-TEST-PLAN §4). Queries are keyset-paged and indexed.
+- **Forge SQL in development is capped at 128 MiB**, and every SELECT times out after 5 s (FORGE-NOTES V3g). The 20k-row performance test was cut on 2026-12-20, so behaviour at that size is untested. Queries are keyset-paged and indexed.
 
 Demo site: your-site.atlassian.net (expires around Mar 5, 2027)
