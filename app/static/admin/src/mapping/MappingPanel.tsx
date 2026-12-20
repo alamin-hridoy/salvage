@@ -38,7 +38,7 @@ import { describeError } from '../imports/messages';
 import { Choice } from '../ui/Choice';
 import { ErrorMessage } from '../ui/ErrorMessage';
 import { ApproveModal } from './ApproveModal';
-import { describeIssue } from './issue-text';
+import { describeIssue } from '../../../../src/core/mapping/issue-text';
 import { MappingRow } from './MappingRow';
 
 type Busy = 'load' | 'suggest' | 'save' | 'approve' | 'start' | null;

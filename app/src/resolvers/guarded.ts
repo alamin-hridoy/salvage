@@ -3,20 +3,10 @@ import { JiraError, RateLimitedError } from '../adapters/jira/client';
 import { errorCode } from '../core/errors';
 import { log } from '../core/log';
 import { guard } from '../guard';
-import type { ErrorDetail, ResolverError, ResolverResult } from '../shared/resolver-types';
+import { ResolverFailure } from '../services/failure';
+import type { ResolverResult } from '../shared/resolver-types';
 
 export type Handler<T> = (request: Request) => Promise<ResolverResult<T>>;
-
-/** Thrown by a resolver body to return a specific, value-free error to the UI. */
-export class ResolverFailure extends Error {
-  constructor(
-    readonly error: Exclude<ResolverError, 'FORBIDDEN' | 'INTERNAL'>,
-    readonly detail?: ErrorDetail,
-  ) {
-    super(error);
-    this.name = 'ResolverFailure';
-  }
-}
 
 /** Wraps a resolver body so it only runs for admins, on a migrated schema (rule 5, ADR-007). */
 export function guarded<T>(entry: string, body: (request: Request) => Promise<T>): Handler<T> {

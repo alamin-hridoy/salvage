@@ -1,5 +1,5 @@
-import { TRANSFORM_LABELS } from '../../../../src/core/mapping/describe';
-import type { MappingIssue } from '../api';
+import { TRANSFORM_LABELS } from './describe';
+import type { MappingIssue } from './validate';
 
 const MAPS = { issueIdMap: 'issue ID map', userMap: 'user map' } as const;
 

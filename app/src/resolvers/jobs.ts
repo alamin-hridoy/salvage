@@ -35,8 +35,10 @@ import type {
   JobSummary,
   UploadLookupData,
 } from '../shared/resolver-types';
-import { actor, audit, parse, requireJob } from './common';
-import { guarded, ResolverFailure, type Handler } from './guarded';
+import { ResolverFailure } from '../services/failure';
+import { requireJob } from '../services/jobs';
+import { actor, audit, parse } from './common';
+import { guarded, type Handler } from './guarded';
 
 function summary(job: JobSummaryRecord): JobSummary {
   return {
