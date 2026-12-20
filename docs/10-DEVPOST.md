@@ -5,7 +5,7 @@ Copy each part into the matching Devpost field.
 **Check these before you paste:**
 - [ ] The rules page says nothing new (codegeist2026.devpost.com/rules).
 - [ ] The numbers match what you saw on the demo site.
-- [ ] `<INSTALLATION LINK>`, `<REPOSITORY LINK>` and `<VIDEO LINK>` are filled in, here and in README.md.
+- [ ] `<INSTALLATION LINK>` (here and in README.md) and `<VIDEO LINK>` are filled in, and the repository is public.
 - [ ] You clicked **Submit**. A draft doesn't count.
 
 ## Project name
@@ -13,6 +13,9 @@ Salvage
 
 ## Elevator pitch
 Salvage brings back the data a retired Data Center app left behind: export it, map it, check it in a dry run, apply it to Jira Cloud, and roll it back if you change your mind.
+
+## Thumbnail
+`docs/media/thumbnail.png`. Add screenshots from the demo site to the gallery: dry run, rollback with drift, the agent's answer.
 
 ## Category
 Apps for Software Teams
@@ -70,7 +73,7 @@ Salvage is a Forge app that integrates with Jira Cloud and Rovo. Its manifest us
 
 ## Links
 - Installation: `<INSTALLATION LINK>`
-- Code: `<REPOSITORY LINK>`
+- Code: https://github.com/alamin-hridoy/salvage
 - Video: `<VIDEO LINK>`
 
 ## Setup instructions for judges

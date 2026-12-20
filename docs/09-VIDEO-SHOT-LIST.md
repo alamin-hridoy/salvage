@@ -19,7 +19,7 @@ Your name appears as Risk owner and in the Audit tab. Your email address doesn't
 ## Scenes
 
 ### 1. The problem — 0:00 to 0:20
-- **Show:** `ACME-4` with an empty Risk level.
+- **Show:** `docs/media/title-card.png` for 3 seconds, then `ACME-4` with an empty Risk level.
 - **Say:** "Salvage is for Jira admins who moved from Data Center to Cloud. Acme's risk register app had no Cloud version, so its risk ratings, owners and review dates stayed behind in the old database. Salvage brings them back."
 
 ### 2. Export — 0:20 to 0:45
@@ -63,7 +63,7 @@ Your name appears as Risk owner and in the Audit tab. Your email address doesn't
 - **Say:** "Every step is in the audit trail. The data stays on Atlassian, only admins get in, and the agent has no way to write to an issue."
 
 ### 11. End — 4:20 to 4:30
-- **Show:** a plain card: "Salvage — get your app data back".
+- **Show:** `docs/media/end-card.png`.
 - **Say:** "Salvage. Get your app data back."
 
 ## If the agent doesn't play along

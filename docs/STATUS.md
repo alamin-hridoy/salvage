@@ -58,4 +58,4 @@ Update at the end of every milestone. Newest entry first.
 - **Beta scopes:** the read-only field scopes are in Beta. If a call fails, the fallback is the classic `manage:jira-configuration`, which can also change Jira's configuration. That needs a decision first.
 - **Forge SQL in development is capped at 128 MiB**, and every SELECT times out after 5 s (FORGE-NOTES V3g). The 20k-row performance test was cut on 2026-12-20, so behaviour at that size is untested. Queries are keyset-paged and indexed.
 
-Demo site: your-site.atlassian.net (expires around Mar 5, 2027)
+The demo site expires around Mar 5, 2027.

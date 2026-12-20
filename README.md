@@ -31,7 +31,7 @@ Rovo is optional. Without it, everything except the agent works.
 The demo data belongs to two demo projects. This script creates them, with five custom fields and 31 issues. You need Node 22.18 or later and an [API token](https://id.atlassian.com/manage-profile/security/api-tokens) of a Jira administrator.
 
 ```
-git clone <REPOSITORY LINK> && cd salvage
+git clone https://github.com/alamin-hridoy/salvage.git && cd salvage
 JIRA_BASE_URL=https://your-site.atlassian.net JIRA_EMAIL=you@example.com JIRA_API_TOKEN=… node scripts/seed-demo.ts
 ```
 
