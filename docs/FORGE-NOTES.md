@@ -125,6 +125,7 @@ REST sources: `https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3
 | V51 | **Proven on the demo site: account reports work**, from the queue consumer, without a user. Of 3 reported accounts, Atlassian named the closed test account as `closed` and one real account as `updated`. `GET /user/bulk` works as the app with `read:jira-user`. | demo site, 2026-12-20 |
 | V52 | **A new weekly trigger didn't fire in the first 9 minutes**, although the docs say about 5 minutes after a deploy. With `interval: fiveMinute` it fired after about 6 minutes. For a test, deploy `fiveMinute` to development and change it back. | demo site, 2026-12-20 ; manifest-reference/modules/scheduled-trigger/ |
 | V53 | `forge site provision` only returned the demo site we already have, so there's no second test site this way. | Forge CLI, 2026-12-20 |
+| V54 | **Production and development can be installed on the same site**, each with its own storage and admin page: `forge install -e production` next to the development install. **The installation link doesn't allow that:** with any environment of the app on the site, it says "Installation already exists on this product" and Install stays disabled. | demo site, 2026-12-20 ; staging-and-production-apps/ |
 
 ## To verify in M0 (or the milestone that first needs it)
 | # | Question | How | Status |

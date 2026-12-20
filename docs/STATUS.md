@@ -11,17 +11,24 @@ Update at the end of every milestone. Newest entry first.
 | M4 Apply, snapshots, rollback, audit | done, proven on the demo site | 2026-12-20 | branch m4-apply, deployed to development (5.0.0); check = 183 APPLIED, then rollback with ACME-3 as DRIFT |
 | M5 Rovo agent (MCP cut, ADR-008) | done, proven in Rovo Chat | 2026-12-20 | branch m5-agent, deployed to development (5.1.0); check = 06-TEST-PLAN §3 step 7 |
 | M6 DC export recipes | built, not run on a real Jira Data Center | 2026-12-20 | branch m6-recipes, deployed to development; PostgreSQL and MySQL only (ADR-008) |
-| M7 Hardening (Marketplace cut, ADR-008) | in production, second-site test open | 2026-12-20 | development 5.4.0, production 2.1.0 |
-| M8 Demo + submission | texts ready, video and submission open | 2026-12-20 | README, PRIVACY, 09-VIDEO-SHOT-LIST, 10-DEVPOST |
+| M7 Hardening (Marketplace cut, ADR-008) | done, in production | 2026-12-20 | development 6.2.0, production 3.0.0; not tested without Rovo or as a non-admin |
+| M8 Demo + submission | video recorded, publishing and submission open | 2026-12-20 | README, PRIVACY, 09-VIDEO-SHOT-LIST, 10-DEVPOST |
 
 ## Log
 <!-- YYYY-MM-DD — milestone — what changed, what was cut, risks, verified facts moved in FORGE-NOTES -->
+- 2026-12-20 — production 3.0.0, installation link and video — **The README's full run works on the production version**, installed fresh on the demo site.
+  - **Production run, without Rovo Chat:** ready 19 seconds after the first opening, storage setup included. 145, 11, 1, 16, 2 in the dry run, 145 written, then 144 restored and 1 drift. Read back from Jira: only the score changed by hand differs from the start.
+  - **Installation link:** created, and in the README and the Devpost text. Its page shows the right permissions and contacts. Not tested: the last click, because the link refuses a site that already has the app in any environment (V54).
+  - **Account reports (ADR-014):** Atlassian requires these from every app that stores personal data (V46). Salvage reports its stored accounts every week and erases closed ones. Tested on the demo site with Atlassian's test accounts (V51). This added the scope `report:personal-data`, so both environments got a new major version.
+  - **Video:** 2:50, with captions, recorded on development 6.2.0. 183 values written, then 182 restored and 1 drift. Five frames of it are in `docs/media/` for the Devpost gallery.
+  - **Known weakness:** the agent can still merge two old values into one option. In one take it mapped both Critical and Extreme to Severe, although its prompt says not to. It named both in its answer, and the approval dialog lists them. So the prompt only lowers the chance, and the person who approves has to look.
+  - **Open:** public repository (the support and privacy links on the install page point to it), YouTube upload, submission. Not tested: a site without Rovo, a non-admin user, whether Jira sends no emails during an apply (V11), and the recipes on a real Data Center.
 - 2026-12-20 — rehearsal on the demo site — **The whole flow works on a real Jira** (06-TEST-PLAN §3, steps 1–5, 7 and 9), on development 5.3.0 and 5.4.0.
   - **Full mapping, drafted by the agent:** 183 OK, 13 no change, 26 skipped, 21 errors, 2 conflicts. Apply wrote 183 values, none failed. After a manual edit, the rollback restored 182 and kept 1 as drift. All 31 issues were read back from Jira and compared with the start.
   - **README steps without Rovo:** 145, 11, 1, 16, 2, then 144 restored and 1 drift.
   - **Agent:** drafts the mapping, explains all seven problem types, ignores an order hidden in an uploaded file, and refuses to approve or apply.
   - **Logs:** no errors and no cell values, emails or account IDs.
-  - **Fixed:** the seed script failed on new sites, because Jira no longer lets anyone limit a global context (V27). Salvage refused a field when the project's own context didn't cover the issue type, where Jira falls back to the global one (V47). The agent merged two old risk levels into one option.
+  - **Fixed:** the seed script failed on new sites, because Jira no longer lets anyone limit a global context (V27). Salvage refused a field when the project's own context didn't cover the issue type, where Jira falls back to the global one (V47). The agent merged two old risk levels into one option; its prompt now forbids that, which isn't enough on its own (see the entry above).
   - **Corrected:** "Suggest mapping" leaves `score` empty on sites with other score fields, so the README now says what to choose.
   - **Open:** production deploy with these fixes, installation link, second site without Rovo, non-admin test, video, submission. Not checked: whether Jira sends no emails during an apply (V11).
 - 2026-12-20 — production — **2.1.0**, with M6 and M7. Eligible for Runs on Atlassian. Not installed anywhere, and no installation link yet. It went out before the rehearsal, so a fix may need another deploy.

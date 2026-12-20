@@ -47,7 +47,7 @@ The target is 90%+ line coverage in `core/`. Adapters aren't counted.
 
 ## 4. Performance smoke test (M7, on **staging**)
 - **Environment: staging, not development.** A development install caps Forge SQL at **128 MiB**, and 20k rows plus a dry run's ~200k cells can get close to that. Staging allows 256 MiB (FORGE-NOTES V3g).
-  - `forge deploy -e staging`, then install the staging environment on a test site. First check (FORGE-NOTES) whether it can share the demo site with the development install. If it can't, use a second site.
+  - `forge deploy -e staging`, then install the staging environment on the demo site. It can share the site with the development install (FORGE-NOTES V54).
 - Generate 20,000 rows by repeating the fixture pattern over ACME-1..30, with duplicates allowed (it's a smoke test).
 - The dry run finishes. Record these in STATUS:
   - total time

@@ -13,12 +13,12 @@ Atlassian ends Data Center for most products on March 28, 2029. Today, admins re
 3. **Map.** Match columns with Jira fields or issue properties. Salvage suggests matches, or the Rovo agent drafts the mapping for you. It translates old issue IDs, usernames and option names into their Cloud versions.
 4. **Dry run.** See every change and every problem before anything happens in Jira.
 5. **Apply.** Every old value is saved first. Values that changed since the dry run are left alone.
-6. **Roll back.** One click restores the old values, except those people changed after the import. These are kept and reported.
+6. **Roll back.** Salvage restores the old values, except those people changed after the import. These are kept and reported.
 
 ## Try it
 
 ### Install
-1. Open the installation link: **`<INSTALLATION LINK>`**. You need to be a Jira administrator. Use a test site.
+1. Open the **[installation link](https://developer.atlassian.com/console/install/68b2613d-22de-4f98-909e-d1cb2be9debb?signature=AYABeCrzVfllI9WvEZmqW5RCZiwAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBQfXg1d%2FeK1ZR2hNBHn2qIAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDF1IZhIqLPO1UW6C5QIBEIA77rN7tUJrJ9vOQ7K%2Fq97qeUCerMoaSTtDa7bStINErQDmrzt3E%2FVxcjvmV%2FhFbxyaEz%2FrHI9wFXnMjCgAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgENcxGqnt%2FeYJ2XgxYe3NHuAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMBgblo5hZvVkNLZ1eAgEQgDtqYAppa2LlQoRGh1Qs2vQ9BbHcpW2hlchHOtef4lOUpIsQacv4yrOxL29Xe8JigyrgR%2BEb4cUWxutmdwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAWi7n6KbaZZN9l8gzSw9U4YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAz9gx65aSgNnj%2FAXDACARCAOwkMhgJ%2BNxBOeuhruQgoepjy97sx1y1h%2Ff2BdFBLIaIGVF%2FAVJk5dKc51CcLJ7VfJDTmOZld8waC8JEPAgAAAAAMAAAQAAAAAAAAAAAAAAAAABKbFd0jq4Qr6jqfcVnajpD%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADKRFz95fSFwPJTeVfQ1SmBpx7tdqe4oen2CZn7w9baM60ngLbVPCfLNUlf4LlTsKMdu1Dr2vLy%2FyDrzOBzIKlqsIYo%3D&product=jira)** and choose your site. You need to be a Jira administrator. Use a test site.
 2. Open **Jira settings > Apps > Salvage**. The first time, setting up the storage can take up to a minute.
 
 Rovo is optional. Without it, everything except the agent works.

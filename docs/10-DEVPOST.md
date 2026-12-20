@@ -5,7 +5,7 @@ Copy each part into the matching Devpost field.
 **Check these before you paste:**
 - [ ] The rules page says nothing new (codegeist2026.devpost.com/rules).
 - [ ] The numbers match what you saw on the demo site.
-- [ ] `<INSTALLATION LINK>` (here and in README.md) and `<VIDEO LINK>` are filled in, and the repository is public.
+- [ ] `<VIDEO LINK>` is filled in, and the repository is public.
 - [ ] You clicked **Submit**. A draft doesn't count.
 
 ## Project name
@@ -15,7 +15,15 @@ Salvage
 Salvage brings back the data a retired Data Center app left behind: export it, map it, check it in a dry run, apply it to Jira Cloud, and roll it back if you change your mind.
 
 ## Thumbnail
-`docs/media/thumbnail.png`. Add screenshots from the demo site to the gallery: dry run, rollback with drift, the agent's answer.
+`docs/media/thumbnail.png`
+
+## Gallery
+Add these from `docs/media/`, in this order. They're taken from the video.
+1. `dry-run.jpg`: the dry run counts every change before anything happens in Jira.
+2. `agent-mapping.jpg`: the Rovo agent drafts the mapping.
+3. `agent-explains.jpg`: the agent explains why rows failed and how to fix them.
+4. `issue-restored.jpg`: the risk data is back on the issue.
+5. `rollback-drift.jpg`: the rollback restores 182 values and keeps the one a person changed.
 
 ## Category
 Apps for Software Teams
@@ -72,7 +80,7 @@ Forge, Rovo, Jira Cloud REST API, Forge SQL, TypeScript, React, Atlaskit, Node.j
 Salvage is a Forge app that integrates with Jira Cloud and Rovo. Its manifest uses the modules `jira:adminPage`, `rovo:agent`, `action`, `consumer`, `trigger`, `scheduledTrigger` and `sql`. It reads and updates issues through the Jira Cloud REST API v3. The Forge CLI reports it as eligible for Runs on Atlassian. The project was started in December 2026.
 
 ## Links
-- Installation: `<INSTALLATION LINK>`
+- Installation: https://developer.atlassian.com/console/install/68b2613d-22de-4f98-909e-d1cb2be9debb?signature=AYABeCrzVfllI9WvEZmqW5RCZiwAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBQfXg1d%2FeK1ZR2hNBHn2qIAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDF1IZhIqLPO1UW6C5QIBEIA77rN7tUJrJ9vOQ7K%2Fq97qeUCerMoaSTtDa7bStINErQDmrzt3E%2FVxcjvmV%2FhFbxyaEz%2FrHI9wFXnMjCgAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgENcxGqnt%2FeYJ2XgxYe3NHuAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMBgblo5hZvVkNLZ1eAgEQgDtqYAppa2LlQoRGh1Qs2vQ9BbHcpW2hlchHOtef4lOUpIsQacv4yrOxL29Xe8JigyrgR%2BEb4cUWxutmdwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAWi7n6KbaZZN9l8gzSw9U4YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAz9gx65aSgNnj%2FAXDACARCAOwkMhgJ%2BNxBOeuhruQgoepjy97sx1y1h%2Ff2BdFBLIaIGVF%2FAVJk5dKc51CcLJ7VfJDTmOZld8waC8JEPAgAAAAAMAAAQAAAAAAAAAAAAAAAAABKbFd0jq4Qr6jqfcVnajpD%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADKRFz95fSFwPJTeVfQ1SmBpx7tdqe4oen2CZn7w9baM60ngLbVPCfLNUlf4LlTsKMdu1Dr2vLy%2FyDrzOBzIKlqsIYo%3D&product=jira
 - Code: https://github.com/alamin-hridoy/salvage
 - Video: `<VIDEO LINK>`
 
