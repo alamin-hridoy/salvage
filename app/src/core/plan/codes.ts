@@ -29,7 +29,7 @@ export type ErrorCode =
   | 'TOO_LONG';
 
 /** Why an apply or rollback left a cell alone, or Jira refused it. */
-export type WriteCode = 'CHANGED_AFTER_DRY_RUN' | 'CHANGED_AFTER_APPLY' | 'JIRA_REJECTED' | 'PROPERTY_NOT_OBJECT';
+export type WriteCode = 'CHANGED_AFTER_DRY_RUN' | 'CHANGED_AFTER_APPLY' | 'JIRA_REJECTED' | 'PROPERTY_NOT_OBJECT' | 'ACCOUNT_CLOSED';
 
 /** `WRITING` marks a cell whose request may or may not have reached Jira; a resumed run checks it. */
 export type CellCode = ErrorCode | WriteCode | 'WRITING' | 'ALREADY_EQUAL' | 'DUPLICATE_SAME' | 'DUPLICATE_DIFFERENT';
@@ -55,4 +55,5 @@ export const HINTS: Readonly<Record<ErrorCode | WriteCode | 'DUPLICATE_DIFFERENT
   CHANGED_AFTER_APPLY: 'Someone changed this value in Jira after the import, so Salvage kept their change. Edit the issue by hand if you want the old value back.',
   JIRA_REJECTED: 'Jira refused the change. The reason is next to each cell. Often the app has no permission to edit issues in that project.',
   PROPERTY_NOT_OBJECT: 'The issue property holds a plain value where the mapping needs an object. Use another property key or path.',
+  ACCOUNT_CLOSED: 'This person’s Atlassian account was closed, so Salvage erased their data and left the field alone. Set it by hand if needed.',
 };

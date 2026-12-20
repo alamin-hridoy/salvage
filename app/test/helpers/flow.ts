@@ -9,8 +9,10 @@ interface Hold {
   forge: unknown;
   jira: unknown;
   events: { body: Record<string, unknown>; concurrency?: unknown }[];
+  /** Atlassian's answer to an account report. */
+  report: (accounts: { accountId: string; updatedAt: string }[]) => Promise<unknown>;
 }
-const hold = vi.hoisted((): Hold => ({ forge: null, jira: null, events: [] }));
+const hold = vi.hoisted((): Hold => ({ forge: null, jira: null, events: [], report: () => Promise.resolve([]) }));
 
 export { hold };
 
@@ -30,14 +32,14 @@ vi.mock('@forge/events', () => ({
 vi.mock('@forge/sql', async () => {
   const forge: { sql?: unknown } = {};
   hold.forge = forge;
-  return { sql: { prepare: (q: string) => (forge.sql as { prepare: (q: string) => unknown }).prepare(q) }, migrationRunner: await Promise.resolve({}) };
+  return { sql: { prepare: (q: string) => (forge.sql as { prepare: (q: string) => unknown }).prepare(q) }, migrationRunner: await Promise.resolve({ list: async () => (await import('../../src/adapters/store/migrations')).MIGRATIONS }) };
 });
 vi.mock('@forge/api', async () => {
   const { FakeJira, fakeRoute } = await import('./fake-jira');
   const jira = new FakeJira();
   hold.jira = jira;
   const as = (actor: 'user' | 'app') => () => ({ requestJira: (path: string, init?: { method?: string; body?: string }) => jira.request(actor, path, init) });
-  return { default: { asUser: as('user'), asApp: as('app') }, route: fakeRoute };
+  return { default: { asUser: as('user'), asApp: as('app') }, route: fakeRoute, privacy: { reportPersonalData: (accounts: Parameters<Hold['report']>[0]) => hold.report(accounts) } };
 });
 
 import { profileColumns } from '../../src/core/csv/profile';
@@ -100,6 +102,7 @@ beforeEach(() => {
   (hold.forge as { sql: unknown }).sql = db.sql;
   jira().reset();
   hold.events.length = 0;
+  hold.report = () => Promise.resolve([]);
   logs.length = 0;
   vi.spyOn(console, 'log').mockImplementation((line: string) => void logs.push(line));
 });

@@ -139,7 +139,7 @@ See `docs/08-DC-EXPORT-RECIPES.md`.
   - Dry run in under 10 minutes.
   - Apply in under 60 minutes, rate-limit permitting. Show an estimate.
 - **Permissions:** every resolver and action checks ADMINISTER via `/rest/api/3/mypermissions` (asUser).
-- **Data retention:** source rows, plans and snapshots stay until an admin deletes the import ("Delete" on the Imports tab) or uninstalls the app. Audit lines stay until the uninstall. The 30-day auto-purge was cut (ADR-008).
+- **Data retention:** source rows, plans and snapshots stay until an admin deletes the import ("Delete" on the Imports tab) or uninstalls the app. Audit lines stay until the uninstall. The 30-day auto-purge was cut (ADR-008). The exception: a weekly check erases people whose Atlassian account was closed (ADR-014).
 - **Accessibility:** use Atlaskit components with keyboard navigation, and label every control.
 
 ## 10. Cut lines (if behind schedule, cut in this order)

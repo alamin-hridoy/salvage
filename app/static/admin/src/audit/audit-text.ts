@@ -9,6 +9,7 @@ const ACTIONS: Readonly<Record<string, string>> = {
   JOB_DELETED: 'Import deleted',
   MAPPING_SAVED: 'Mapping saved as draft',
   MAPPING_APPROVED: 'Mapping approved',
+  ACCOUNTS_ERASED: 'Closed accounts erased',
 };
 const CELL_STATUSES = ['OK', 'APPLIED', 'ROLLED_BACK', 'NOOP', 'SKIP', 'DRIFT', 'FAILED', 'ERROR', 'CONFLICT'];
 const RUN_VERBS: Readonly<Record<string, string>> = { RUN_STARTED: 'started', RUN_CANCELLED: 'cancelled', RUN_WARNING: 'warning' };
@@ -30,6 +31,7 @@ export function detailText({ action, details }: AuditLine): string {
     if (counts.length > 0) return counts.join(' · ');
     if (typeof details.code === 'string') return details.code;
   }
+  if (typeof details.accounts === 'number') return `${details.accounts} ${details.accounts === 1 ? 'person' : 'people'}`;
   if (typeof details.rowsDone === 'number') return `After ${details.rowsDone} rows`;
   if (typeof details.rowCount === 'number') return `${details.rowCount} rows`;
   return '';

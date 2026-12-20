@@ -38,10 +38,12 @@ app/
       jira/writes.ts           # the only file that changes issues: edit, set/delete property (ADR-011)
       jira/users.ts            # email -> accountId lookup; names for the Audit tab
       jira/permissions.ts      # assertAdmin(asUser)
+      atlassian/privacy.ts     # reports stored account IDs to Atlassian (ADR-014)
       store/migrations.ts      # Forge SQL migrations: MIGRATIONS list, runMigrations() (consumer only), schemaReady() (ADR-007)
       store/repos.ts           # jobs, rows, lookups, audit
       store/mapping-repo.ts    # draft and approved mappings
       store/run-repo.ts        # runs and cells
+      store/privacy-repo.ts    # finds and erases people in every table
     services/                  # work the admin page and the agent share, so both follow the same rules
       mapping.ts               # suggest, check, save a draft (never approve)
       dry-run.ts               # the only way for the agent to start a run
@@ -53,8 +55,10 @@ app/
     runner/run.ts              # one run of any kind, batch by batch: progress, cancel, hand-over
     runner/dry-run.ts          # what a dry-run batch does
     runner/write-run.ts        # what an apply or rollback batch does
-    runner/consumer.ts         # queue consumer: migrate | DRY_RUN | APPLY | ROLLBACK batches
+    runner/privacy.ts          # weekly account check: report, refresh names, erase closed accounts (ADR-014)
+    runner/consumer.ts         # queue consumer: migrate | run (dry run, apply, rollback) | privacy
     runner/lifecycle.ts        # install/upgrade trigger -> push a migrate event (ADR-007)
+    runner/privacy-schedule.ts # weekly trigger -> push a privacy event
     rovo/actions.ts            # one exported handler per action
     rovo/failure-text.ts       # failures as sentences the agent can pass on
   resources/agent/prompt.md    # agent prompt, referenced as resource:agent-prompt;prompt.md (outside src/:
@@ -117,6 +121,10 @@ modules:
       events:
         - avi:forge:installed:app
         - avi:forge:upgraded:app
+  scheduledTrigger:                     # ADR-014: weekly account check
+    - key: salvage-privacy
+      function: on-privacy-schedule
+      interval: week
   sql:                                  # verified V3a (adding it is a major version)
     - key: main
       engine: mysql
@@ -128,6 +136,8 @@ modules:
       timeoutSeconds: 900               # allowed only for consumer/scheduled-only functions
     - key: on-lifecycle
       handler: runner/lifecycle.handler
+    - key: on-privacy-schedule
+      handler: runner/privacy-schedule.handler
     - key: act-list-imports
       handler: rovo/actions.listImports
     # ... one function per action
@@ -144,6 +154,7 @@ permissions:
     - read:field:jira                   # field contexts and options, read-only (V10)
     - read:custom-field-contextual-configuration:jira
     - read:field.option:jira
+    - report:personal-data              # account reports (ADR-014)
 ```
 
 ## Rovo actions
@@ -217,3 +228,5 @@ These are in `DECISIONS.md`:
 - ADR-010: How mapping and the dry run work (suggester rule, duplicates over the whole run, stored field details, mapping versions).
 - ADR-011: How apply and rollback stay safe (WRITING marker, rollback of stopped runs, quiet edits, one write file).
 - ADR-012: Recipes have to produce files Salvage accepts (dates with a time, user map rules, reserved words).
+- ADR-013: Security review: what was fixed and what is accepted.
+- ADR-014: Account reports and erasing closed accounts.

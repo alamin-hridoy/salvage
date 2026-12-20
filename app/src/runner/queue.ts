@@ -16,6 +16,12 @@ export async function pushMigrate(): Promise<string> {
   return jobId;
 }
 
+/** Shares the key with runs, because it changes the cells they read. */
+export async function pushPrivacyCheck(): Promise<string> {
+  const { jobId } = await queue.push({ body: { kind: 'privacy' }, concurrency: { ...RUN_CONCURRENCY } });
+  return jobId;
+}
+
 export async function pushRun(runId: string): Promise<string> {
   const { jobId } = await queue.push({ body: { kind: 'run', runId }, concurrency: { ...RUN_CONCURRENCY } });
   return jobId;

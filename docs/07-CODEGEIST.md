@@ -58,5 +58,5 @@ Ready to paste: [10-DEVPOST.md](10-DEVPOST.md). The README holds the same steps.
 Cut on 2026-12-11 (ADR-008). If it comes back later:
 - Create the partner profile, logo, screenshots and support contact.
 - The privacy policy is [PRIVACY.md](../PRIVACY.md).
-- Atlassian requires apps that store personal data to report the account IDs regularly (FORGE-NOTES V46). Salvage stores names, emails and account IDs and doesn't report yet.
+- Account reports, which Atlassian requires from apps that store personal data, are built (ADR-014).
 - Apps submitted to the Marketplace can't use an installation link (FORGE-NOTES V16). Wait until the judging is over.

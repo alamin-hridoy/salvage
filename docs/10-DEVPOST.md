@@ -69,7 +69,7 @@ Most of the work in a data migration is in the exceptions: the user without an e
 Forge, Rovo, Jira Cloud REST API, Forge SQL, TypeScript, React, Atlaskit, Node.js, Vite, Vitest
 
 ## How it meets the technology requirement
-Salvage is a Forge app that integrates with Jira Cloud and Rovo. Its manifest uses the modules `jira:adminPage`, `rovo:agent`, `action`, `consumer`, `trigger` and `sql`. It reads and updates issues through the Jira Cloud REST API v3. The Forge CLI reports it as eligible for Runs on Atlassian. The project was started in December 2026.
+Salvage is a Forge app that integrates with Jira Cloud and Rovo. Its manifest uses the modules `jira:adminPage`, `rovo:agent`, `action`, `consumer`, `trigger`, `scheduledTrigger` and `sql`. It reads and updates issues through the Jira Cloud REST API v3. The Forge CLI reports it as eligible for Runs on Atlassian. The project was started in December 2026.
 
 ## Links
 - Installation: `<INSTALLATION LINK>`

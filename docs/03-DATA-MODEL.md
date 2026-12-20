@@ -180,6 +180,6 @@ CREATE TABLE IF NOT EXISTS audit (
 - Field: `FIELD_NOT_IN_CONTEXT`.
 - Value: `UNKNOWN_OPTION`, `OPTION_DISABLED`, `UNKNOWN_USER`, `AMBIGUOUS_USER`, `BAD_DATE`, `BAD_NUMBER`, `BAD_BOOLEAN`, `BAD_JSON`, `BAD_URL`, `BAD_LABEL`, `TOO_LONG`.
 - Duplicates: `DUPLICATE_DIFFERENT`.
-- Writing: `JIRA_REJECTED`, `PROPERTY_NOT_OBJECT`, `ISSUE_NOT_FOUND`. `RATE_LIMITED_GAVE_UP` is a run error, not a cell code.
+- Writing: `JIRA_REJECTED`, `PROPERTY_NOT_OBJECT`, `ACCOUNT_CLOSED` (the person was erased, ADR-014), `ISSUE_NOT_FOUND`. `RATE_LIMITED_GAVE_UP` is a run error, not a cell code.
 - Drift: `CHANGED_AFTER_DRY_RUN`, `CHANGED_AFTER_APPLY`.
 - `WRITING`: an OK cell of an apply or rollback that was sent to Jira without a recorded answer yet (ADR-011).

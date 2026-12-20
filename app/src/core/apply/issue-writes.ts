@@ -5,6 +5,7 @@ import type { CellCode, CellStatus } from '../plan/codes';
 import { normalizeField, type ValueKind } from '../plan/normalize';
 import type { IssueState, PlannedCell } from '../plan/plan';
 import { propertyBefore, writesPathOnly } from '../plan/property';
+import { isErasedUser } from '../privacy/accounts';
 import { judge, type WriteMode } from './drift';
 import { composeProperty, pathBlocked, type PropertyChange } from './property-write';
 
@@ -115,6 +116,8 @@ export function planIssue(
       plan.settled.push(settle(cell, DONE_STATUS[mode], null));
     } else if (verdict === 'ALREADY_EQUAL') {
       plan.settled.push(settle(cell, 'NOOP', 'ALREADY_EQUAL'));
+    } else if (isErasedUser(cell.after)) {
+      plan.settled.push(settle(cell, 'FAILED', 'ACCOUNT_CLOSED'));
     } else if (mapped.target.kind === 'field') {
       // The snapshot is the value read just now, not the dry run's copy (SPEC §6).
       plan.fields.push({ fieldId: mapped.target.fieldId, value: cell.after ?? null, cell: { ...cell, before: current } });

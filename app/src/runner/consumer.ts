@@ -3,11 +3,21 @@ import { RateLimitedError } from '../adapters/jira/client';
 import { errorCode } from '../core/errors';
 import { log } from '../core/log';
 import { parseRunnerEvent } from '../core/runner/events';
-import { runMigrations } from '../adapters/store/migrations';
+import { runMigrations, schemaReady } from '../adapters/store/migrations';
+import { checkPeople } from './privacy';
 import { failRun, processRun } from './run';
 
 /** Docs give 4 retries for app errors in one place and "until the window ends" in another, so stop before either. */
 export const MAX_RETRIES = 3;
+
+/** Waits as long as Atlassian asks; any other failure is thrown, and Forge retries soon. */
+function retryLater(error: unknown): InvocationError {
+  if (!(error instanceof RateLimitedError)) throw error;
+  return new InvocationError({
+    retryAfter: Math.min(900, error.retryAfterSeconds),
+    retryReason: InvocationErrorCode.FUNCTION_UPSTREAM_RATE_LIMITED,
+  });
+}
 
 /** Runs or resumes a run. A failure is retried from the stored position; the last one marks the run FAILED. */
 async function continueRun(runId: string, retryCount: number): Promise<InvocationError | undefined> {
@@ -20,13 +30,19 @@ async function continueRun(runId: string, retryCount: number): Promise<Invocatio
       await failRun(runId, errorCode(error));
       return undefined;
     }
-    if (error instanceof RateLimitedError) {
-      return new InvocationError({
-        retryAfter: Math.min(900, error.retryAfterSeconds),
-        retryReason: InvocationErrorCode.FUNCTION_UPSTREAM_RATE_LIMITED,
-      });
-    }
-    throw error;
+    return retryLater(error);
+  }
+}
+
+/** The weekly account check. After the last failed attempt it waits for next week's trigger. */
+async function continuePrivacyCheck(retryCount: number): Promise<InvocationError | undefined> {
+  if (!(await schemaReady())) return undefined;
+  try {
+    await checkPeople();
+    return undefined;
+  } catch (error) {
+    log('privacy_check_failed', { code: errorCode(error), attempt: retryCount + 1 });
+    return retryCount >= MAX_RETRIES ? undefined : retryLater(error);
   }
 }
 
@@ -63,5 +79,7 @@ async function handle(event: AsyncEvent): Promise<InvocationError | undefined> {
       return undefined;
     case 'run':
       return continueRun(parsed.runId, event.retryContext?.retryCount ?? 0);
+    case 'privacy':
+      return continuePrivacyCheck(event.retryContext?.retryCount ?? 0);
   }
 }

@@ -52,6 +52,7 @@ const REASONS: Readonly<Record<string, string>> = {
   CHANGED_AFTER_APPLY: 'Changed in Jira after the import',
   ISSUE_NOT_FOUND: 'The issue is gone, or Salvage can’t see it',
   PROPERTY_NOT_OBJECT: 'The property holds a plain value',
+  ACCOUNT_CLOSED: 'This person’s account was closed',
   WRITING: 'Salvage stopped before Jira confirmed this change',
 };
 export const reasonText = (code: string | null, detail: string | null): string => detail ?? (code === null ? '' : (REASONS[code] ?? code));

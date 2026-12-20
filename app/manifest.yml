@@ -194,6 +194,12 @@ modules:
         - avi:forge:installed:app
         - avi:forge:upgraded:app
 
+  # Reports stored account IDs to Atlassian and erases closed accounts (ADR-014).
+  scheduledTrigger:
+    - key: salvage-privacy
+      function: on-privacy-schedule
+      interval: week
+
   sql:
     - key: main
       engine: mysql
@@ -206,6 +212,8 @@ modules:
       timeoutSeconds: 900
     - key: on-lifecycle
       handler: runner/lifecycle.handler
+    - key: on-privacy-schedule
+      handler: runner/privacy-schedule.handler
     - key: act-list-imports
       handler: rovo/actions.listImports
     - key: act-get-import-profile
@@ -240,3 +248,5 @@ permissions:
     - read:field:jira
     - read:custom-field-contextual-configuration:jira
     - read:field.option:jira
+    # Tells Atlassian whose personal data Salvage stores. It returns accounts to update or erase (FORGE-NOTES V46).
+    - report:personal-data

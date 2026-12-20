@@ -18,7 +18,8 @@ export type AuditAction =
   | 'RUN_STARTED'
   | 'RUN_FINISHED'
   | 'RUN_CANCELLED'
-  | 'RUN_WARNING';
+  | 'RUN_WARNING'
+  | 'ACCOUNTS_ERASED';
 export type AuditDetails = Record<string, string | number | boolean | null>;
 
 export interface AuditEntry {

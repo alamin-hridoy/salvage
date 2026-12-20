@@ -156,4 +156,19 @@
 
 **Consequences:**
 - `npm audit` reports 0 problems for the app and 12 for the admin page.
-- Personal data reporting isn't built. It's needed before a Marketplace listing (FORGE-NOTES V46).
+- Personal data reporting wasn't built then. ADR-014 adds it.
+
+## ADR-014 — Account reports and erasing closed accounts (2026-12-20)
+**Context:** the form for the installation link asks whether the app stores personal data. Salvage does: emails in the user map, and names and account IDs in runs and in the audit trail. Every such app has to report those account IDs to Atlassian, by default every 7 days, and erase or refresh what Atlassian names. This isn't limited to Marketplace apps, as V46 first said.
+
+**Decision:**
+1. **A weekly `scheduledTrigger`** queues the check. It runs in the queue consumer with the concurrency key of the runs, so it starts only when no run is being worked on, and it gets retries. This replaces "No `scheduledTrigger` module" in ADR-008.
+2. **New scope `report:personal-data`.** The report goes to Atlassian only, so there's still no egress.
+3. **The age of an account** is the oldest time Salvage stored it. Nothing extra is saved, so a refreshed name is reported with its old age and may be refreshed again a week later. That's harmless.
+4. **`updated`:** the stored names are read from Jira again.
+5. **`closed`:** the account ID becomes `unknown` and the name "Closed account" in every table. The names that led to this account leave the uploaded file's mapped user columns, the column profile and the user map. The audit trail gets one line with the number of people.
+6. **A rollback never guesses.** If the old value was an erased person, the cell is FAILED `ACCOUNT_CLOSED` and the field keeps its value. If Salvage had written an erased person, the cell is DRIFT.
+
+**Consequences:**
+- Other mentions in an uploaded file stay until the import is deleted, for example a name inside a note, or a column that isn't mapped to people. Salvage can't tell whose they are. The same goes for an import without a dry run. The privacy policy says so.
+- The new scope makes this a major version. Existing installations have to accept it.

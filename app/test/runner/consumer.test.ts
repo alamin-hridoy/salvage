@@ -12,6 +12,7 @@ vi.mock('@forge/events', () => ({
 
 import { handler as consumer } from '../../src/runner/consumer';
 import { handler as lifecycle } from '../../src/runner/lifecycle';
+import { handler as privacySchedule } from '../../src/runner/privacy-schedule';
 
 const RUN_ID = '0b9f3c5e-8a4e-4c1b-9f5e-2d7a6c3b1e40';
 const event = (body: Record<string, unknown>): AsyncEvent => ({ body, queueName: 'salvage-runs', jobId: 'job-1', eventId: 'ev-1' });
@@ -52,5 +53,12 @@ describe('lifecycle trigger', () => {
   it('queues a serialised migration', async () => {
     await lifecycle();
     expect(mocks.push).toHaveBeenCalledWith({ body: { kind: 'migrate' }, concurrency: { key: 'salvage-migrate', limit: 1 } });
+  });
+});
+
+describe('privacy trigger', () => {
+  it('queues the account check behind any run', async () => {
+    await privacySchedule();
+    expect(mocks.push).toHaveBeenCalledWith({ body: { kind: 'privacy' }, concurrency: { key: 'salvage-run', limit: 1 } });
   });
 });

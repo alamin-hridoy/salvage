@@ -4,6 +4,7 @@ import { displayNames } from '../adapters/jira/users';
 import { listAudit, listJobs } from '../adapters/store/repos';
 import { errorCode } from '../core/errors';
 import { log } from '../core/log';
+import { isPerson } from '../core/privacy/accounts';
 import type { AuditData } from '../shared/resolver-types';
 import { parse } from './common';
 import { guarded, type Handler } from './guarded';
@@ -15,15 +16,13 @@ const AuditInput = z.strictObject({
   limit: z.int().min(1).max(AUDIT_PAGE),
 });
 
-const isAccount = (actor: string) => actor !== 'salvage' && actor !== 'unknown';
-
 /** One page of the audit trail, newest first. Names are looked up now and never stored. */
 const listAuditResolver = guarded<AuditData>('listAudit', async (request) => {
   const { after, limit } = parse(AuditInput, request.payload);
   const [records, jobs] = await Promise.all([listAudit(after === null ? null : { at: new Date(after.at), id: after.id }, limit), listJobs()]);
   let names = new Map<string, string>();
   try {
-    names = await displayNames(userClient, [...new Set(records.map((r) => r.actor).filter(isAccount))]);
+    names = await displayNames(userClient, [...new Set(records.map((r) => r.actor).filter(isPerson))]);
   } catch (error) {
     // The trail is still useful without names.
     log('audit_names_failed', { code: errorCode(error) });
