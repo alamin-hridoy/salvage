@@ -83,6 +83,15 @@ REST sources: `https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3
 | V31 | `GET /field` lists system and custom fields, scope `read:jira-work`. `scope.project` is set on fields that belong to one team-managed project. | REST v3 (getFields) |
 | V32 | The Custom UI iframe sandbox includes **`allow-downloads`** ("Allows downloads to be started via a user gesture"), so "Download plan CSV" needs no manifest change. `allow-popups` isn't there. | custom-ui/iframe/ |
 
+## Verified for M4 (2026-12-20, forge MCP `fetch-api-operation` / `get-api-required-scopes` on the REST v3 OpenAPI file)
+| # | Fact | Source |
+|---|---|---|
+| V33 | `PUT /rest/api/3/issue/{id}`, scope `write:jira-work`. Body `{fields: {…}}`. **204 with no body** on success. 400 carries `errorMessages` and `errors` by field ID; also 403, 404, 409 (conflicting update), 422. Doesn't check screens. Needs Browse projects and Edit issues. | REST v3 (editIssue) |
+| V34 | `PUT` and `DELETE /rest/api/3/issue/{id}/properties/{key}`, scope `write:jira-work`. The body is the bare JSON value, at most 32,768 characters. PUT answers 200 or 201, DELETE 204. DELETE of a missing property is 404. | REST v3 (setIssueProperty, deleteIssueProperty) |
+| V35 | `GET /rest/api/3/mypermissions?projectId=…&permissions=ADMINISTER,ADMINISTER_PROJECTS`, scope `read:jira-work`. Global permissions are unaffected by the project. **We ask this as the app before each project's first edit**, because without either permission an edit with `notifyUsers=false` "is ignored" (V11). *Spike: what the app gets on the demo site.* | REST v3 (getMyPermissions) |
+| V36 | `GET /rest/api/3/user/bulk?accountId=…&accountId=…`, scope `read:jira-user`, default page size 10, so we set `maxResults`. Marked experimental. Used only for names in the Audit tab, which works without them. | REST v3 (bulkGetUsers) |
+| V16 | **Installation link:** deploy to production, then developer console → the app → Distribution → Edit → **Sharing** → choose Jira → copy the link. "Sharing within organization" isn't enough for judges. Apps submitted to the Marketplace can't use a link. Development and staging deployments expire from Feb 1, 2027; production doesn't. | distribute-your-apps/ ; staging-and-production-apps/ |
+
 **V17 follow-up (2026-12-18, local browser run with `style-src 'self'`):** every Atlaskit component we use works without `unsafe-inline`. The only blocked style is the one `@atlaskit/modal-dialog` adds to stop the page behind a dialog from scrolling. That's cosmetic, so we don't ask for the extra permission.
 
 ## To verify in M0 (or the milestone that first needs it)
@@ -103,7 +112,7 @@ REST sources: `https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3
 | V13 | ADF requirement for textarea custom fields in v3 edits; minimal valid ADF doc | REST v3 docs | verified (docs) 2026-12-18; round-trip spike pending |
 | V14 | Scheduled trigger `interval: day` syntax | forge-docs | verified 2026-12-05 |
 | V15 | Runs on Atlassian eligibility check: CLI command (`forge eligibility`?) and the criteria | forge-docs | verified 2026-12-05 (early) |
-| V16 | How to produce the judges' installation link (developer console → Distribution, production environment) | forge-docs distribute | open |
+| V16 | How to produce the judges' installation link (developer console → Distribution, production environment) | forge-docs distribute | verified (docs) 2026-12-20 |
 | V17 | Custom UI CSP: is papaparse (no workers) fine with the default CSP? Do we need `permissions.content.scripts`? | forge-docs custom-ui CSP | verified (docs) 2026-12-05; Atlaskit inline-style spike pending |
 | V18 | Does `mypermissions?permissions=ADMINISTER` asUser work inside resolvers and actions? | spike | docs: scope + response shape verified; spike pending |
 | V19 | Forge SQL maximum row size (TiDB txn-entry-size); keep `data_json` per row well under it | limits-sql | verified 2026-12-05: 6 MiB per row (see V3f) |

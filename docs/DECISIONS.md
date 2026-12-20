@@ -105,3 +105,23 @@
 - Final counts appear only when the run is DONE, because duplicates are decided last.
 - User rule: the one active account whose visible email is identical; if emails are hidden, a single match. Several matches give `AMBIGUOUS_USER`.
 - Fields that belong to one team-managed project are listed as "not supported yet".
+
+## ADR-011 — How apply and rollback stay safe (2026-12-20)
+**Context:** building M4 raised four questions the spec left open.
+- A run can stop after Jira made a change but before Salvage recorded it. A plain re-run would then report its own change as DRIFT, and a rollback would miss it.
+- Jira "ignores" an edit with `notifyUsers=false` if the app lacks an admin permission (FORGE-NOTES V11), so a 204 may not mean the change was made.
+- One bad field fails the whole edit of an issue.
+- An issue property can hold a plain value where the mapping wants an object.
+
+**Decision:**
+1. **WRITING marker.** Cells are stored with their snapshot, status OK and code `WRITING`, before the first request. A resumed run compares such cells with Jira: new value → APPLIED, old value → write, anything else → DRIFT.
+2. **Runs that stopped can be rolled back.** A rollback takes APPLIED and WRITING cells of any ended apply. A cell that already has its old value is NOOP, so a second rollback is harmless.
+3. **Ask before editing quietly.** The app checks its own permission per project. Without it, edits notify watchers and the audit log gets a `RUN_WARNING`.
+4. **Isolate refusals.** If Jira names the refused fields, only those are FAILED and the rest is sent again.
+5. **Never replace a plain property value** with an object: FAILED `PROPERTY_NOT_OBJECT`.
+6. **One file writes.** All changes to issues go through `adapters/jira/writes.ts`, used only by `runner/write-run.ts`. A test enforces it.
+
+**Consequences:**
+- An import can't be deleted while one of its runs is active.
+- A 5xx that outlasts the retries stops the run instead of guessing. The admin starts a new dry run for the rest, or rolls back.
+- A value someone typed by hand that equals the new value is DRIFT at apply time. It's theirs, so a rollback won't touch it.

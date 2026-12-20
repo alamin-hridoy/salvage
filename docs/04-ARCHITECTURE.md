@@ -21,23 +21,27 @@ app/
       plan/duplicates.ts       # verdict for rows that target the same cell (ADR-010)
       plan/normalize.ts        # Jira read form -> write form
       apply/drift.ts           # drift rules for apply and rollback
+      apply/issue-writes.ts    # decides every cell of one issue, groups the rest into requests
+      apply/property-write.ts  # merge into or remove from an issue property
       recipes/*.ts             # SQL generator per dialect
       redact.ts                # truncate/redact for logs, details and Rovo output
     adapters/
       jira/client.ts           # requestJira wrapper: retries, 429, Retry-After, concurrency 3
       jira/fields.ts           # list fields, options, contexts
-      jira/issues.ts           # bulk fetch, edit
-      jira/properties.ts       # get/set/delete issue properties
-      jira/users.ts            # email -> accountId lookup with cache
+      jira/issues.ts           # bulk fetch (read-only)
+      jira/writes.ts           # the only file that changes issues: edit, set/delete property (ADR-011)
+      jira/users.ts            # email -> accountId lookup; names for the Audit tab
       jira/permissions.ts      # assertAdmin(asUser)
       store/migrations.ts      # Forge SQL migrations: MIGRATIONS list, runMigrations() (consumer only), schemaReady() (ADR-007)
       store/repos.ts           # jobs, rows, lookups, audit
       store/mapping-repo.ts    # draft and approved mappings
       store/run-repo.ts        # runs and cells
     resolvers/index.ts         # Custom UI bridge (@forge/resolver)
-    resolvers/{jobs,mapping,runs}.ts  # one file per area
+    resolvers/{jobs,mapping,runs,audit}.ts  # one file per area
     runner/queue.ts            # push run work items
-    runner/run.ts              # one run, batch by batch
+    runner/run.ts              # one run of any kind, batch by batch: progress, cancel, hand-over
+    runner/dry-run.ts          # what a dry-run batch does
+    runner/write-run.ts        # what an apply or rollback batch does
     runner/consumer.ts         # queue consumer: migrate | DRY_RUN | APPLY | ROLLBACK batches
     runner/lifecycle.ts        # install/upgrade trigger -> push a migrate event (ADR-007)
     runner/purge.ts            # scheduled retention purge
@@ -185,15 +189,15 @@ All inputs are strings or numbers. Every output is a short JSON string, under 8 
 4. After the last batch it resolves duplicates, stores the counts and sets DONE.
 
 **Apply**
-1. `startRun(APPLY)` checks the parent DRY_RUN has the same `mapping_hash` and `file_sha256`.
-2. The consumer, for each batch of 25 issues with OK cells:
+1. `startRun(APPLY)` needs `confirmed: true` and a DONE dry run with the approved `mapping_hash` and the same `file_sha256`.
+2. The consumer, for each batch of 25 issues with OK cells in the dry run:
    - Re-reads the values; drifted cells get DRIFT.
-   - Writes the snapshot to `cells.before_json`, overwriting the dry-run value with the actual one.
+   - Stores the cells in the apply run with the value read just now as `before_json`, marked `WRITING` (ADR-011).
    - Sends the PUT for fields, then the properties.
    - Marks cells APPLIED or FAILED.
 
 **Rollback**
-- The mirror of apply, using `after_json` for drift detection and `before_json` as the value to write.
+- The mirror of apply, using `after_json` for drift detection and `before_json` as the value to write. Works on any apply run that has ended, including FAILED and CANCELLED ones.
 
 **Progress:** the UI polls `getRun(runId)` every 2 seconds. Forge Realtime is a "could", not v1.
 
@@ -209,3 +213,4 @@ These are in `DECISIONS.md`:
 - ADR-008: Scope cuts for the deadline.
 - ADR-009: The browser computes the column profile.
 - ADR-010: How mapping and the dry run work (suggester rule, duplicates over the whole run, stored field details, mapping versions).
+- ADR-011: How apply and rollback stay safe (WRITING marker, rollback of stopped runs, quiet edits, one write file).

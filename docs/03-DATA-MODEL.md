@@ -62,7 +62,7 @@ Uploaded as CSVs with a fixed header:
 | `userMap` | `dc_user,email` | `dc_user` is a username or user key. From recipe `userMap`. |
 | `optionMap` | n/a | Inline in the mapping (`optionMap`). Usually small. |
 
-## Forge SQL tables (as built through M3)
+## Forge SQL tables (as built through M4)
 These follow Forge SQL rules: no foreign keys and one statement per query. The `migrationRunner` applies the migrations. Check FORGE-NOTES for the exact API.
 
 ```sql
@@ -150,7 +150,7 @@ CREATE TABLE IF NOT EXISTS audit (
   id VARCHAR(36) PRIMARY KEY,
   at DATETIME NOT NULL,
   actor VARCHAR(128) NOT NULL,           -- accountId
-  action VARCHAR(48) NOT NULL,           -- JOB_CREATED | MAPPING_SAVED | MAPPING_APPROVED | RUN_STARTED | RUN_FINISHED | JOB_DELETED | ...
+  action VARCHAR(48) NOT NULL,           -- JOB_CREATED | MAPPING_SAVED | MAPPING_APPROVED | RUN_STARTED | RUN_FINISHED | RUN_CANCELLED | RUN_WARNING | JOB_DELETED | ...
   job_id VARCHAR(36) NULL,
   run_id VARCHAR(36) NULL,
   details_json TEXT NULL                 -- counts, hashes, source=ui|rovo; never cell values
@@ -180,4 +180,6 @@ CREATE TABLE IF NOT EXISTS audit (
 - Field: `FIELD_NOT_IN_CONTEXT`.
 - Value: `UNKNOWN_OPTION`, `OPTION_DISABLED`, `UNKNOWN_USER`, `AMBIGUOUS_USER`, `BAD_DATE`, `BAD_NUMBER`, `BAD_BOOLEAN`, `BAD_JSON`, `BAD_URL`, `BAD_LABEL`, `TOO_LONG`.
 - Duplicates: `DUPLICATE_DIFFERENT`.
-- Writing: `JIRA_REJECTED`, `RATE_LIMITED_GAVE_UP`.
+- Writing: `JIRA_REJECTED`, `PROPERTY_NOT_OBJECT`, `ISSUE_NOT_FOUND`. `RATE_LIMITED_GAVE_UP` is a run error, not a cell code.
+- Drift: `CHANGED_AFTER_DRY_RUN`, `CHANGED_AFTER_APPLY`.
+- `WRITING`: an OK cell of an apply or rollback that was sent to Jira without a recorded answer yet (ADR-011).
