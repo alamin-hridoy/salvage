@@ -17,21 +17,23 @@ export interface CellFilter {
   code: string;
 }
 
-const HEAD = {
+const VALUES: Readonly<Record<string, [string, string]>> = { DRY_RUN: ['In Jira now', 'New value'], APPLY: ['Old value', 'New value'], ROLLBACK: ['Imported value', 'Restored value'] };
+
+const head = (kind: string) => ({
   cells: [
     { key: 'row', content: 'Row', width: 6 },
     { key: 'issue', content: 'Issue', width: 11 },
     { key: 'target', content: 'Target', width: 18 },
     { key: 'status', content: 'Status', width: 12 },
-    { key: 'before', content: 'In Jira now', width: 18 },
-    { key: 'after', content: 'New value', width: 18 },
+    { key: 'before', content: VALUES[kind]?.[0] ?? 'Before', width: 18 },
+    { key: 'after', content: VALUES[kind]?.[1] ?? 'After', width: 18 },
     { key: 'why', content: 'Reason', width: 17 },
   ],
-};
+});
 
 const wrap = (text: string | null) => <span style={{ overflowWrap: 'anywhere' }}>{text ?? ''}</span>;
 
-/** Every cell of a finished run, 50 at a time, filtered by status and code. */
+/** Every cell of a run that has ended, 50 at a time, filtered by status and code. */
 export function CellsTable({ report, filter, onFilter }: { report: RunReport; filter: CellFilter; onFilter: (filter: CellFilter) => void }) {
   const { run, targets } = report;
   const counts = run.counts?.byStatus ?? {};
@@ -66,7 +68,7 @@ export function CellsTable({ report, filter, onFilter }: { report: RunReport; fi
       { key: 'row', content: c.rowNo },
       { key: 'issue', content: c.issueKey ?? '—' },
       { key: 'target', content: wrap(targets[c.targetIdx]?.label ?? null) },
-      { key: 'status', content: <Lozenge appearance={cellLook(c.status).look}>{cellLook(c.status).label}</Lozenge> },
+      { key: 'status', content: <Lozenge appearance={cellLook(c.status, run.kind).look}>{cellLook(c.status, run.kind).label}</Lozenge> },
       { key: 'before', content: wrap(c.beforeText) },
       { key: 'after', content: wrap(c.afterText) },
       { key: 'why', content: wrap(reasonText(c.code, c.detail)) },
@@ -77,7 +79,7 @@ export function CellsTable({ report, filter, onFilter }: { report: RunReport; fi
     <section style={{ display: 'grid', gap: 12 }}>
       <Heading size="small">All cells</Heading>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
-        <Choice id="cells-status" label="Status" value={filter.status} options={statusChoices(counts)} onChange={(status) => onFilter({ status, code: '' })} />
+        <Choice id="cells-status" label="Status" value={filter.status} options={statusChoices(counts, run.kind)} onChange={(status) => onFilter({ status, code: '' })} />
         <Choice
           id="cells-code"
           label="Problem"
@@ -88,7 +90,7 @@ export function CellsTable({ report, filter, onFilter }: { report: RunReport; fi
         />
       </div>
       <ErrorMessage title="Cells not loaded" lines={errors} />
-      <DynamicTable head={HEAD} rows={rows} isFixedSize isLoading={data === null && errors.length === 0} emptyView={<p>No cells match these filters.</p>} />
+      <DynamicTable head={head(run.kind)} rows={rows} isFixedSize isLoading={data === null && errors.length === 0} emptyView={<p>No cells match these filters.</p>} />
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <Button isDisabled={starts.length < 2} onClick={() => setStarts((s) => s.slice(0, -1))}>
           Previous

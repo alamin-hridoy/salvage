@@ -74,7 +74,7 @@ export function RunsTab({ selectedId, onSelect }: { selectedId: string | null; o
         <DynamicTable head={HEAD} rows={rows} isLoading={runs === null && errors.length === 0} emptyView={<p>No runs yet. Approve a mapping, then start a dry run.</p>} />
       </section>
       <ErrorMessage title="Runs not loaded" lines={errors} />
-      {selected !== undefined && <RunDetail key={selected.id} runId={selected.id} jobName={selected.jobName} onFinished={load} />}
+      {selected !== undefined && <RunDetail key={selected.id} runId={selected.id} jobName={selected.jobName} onFinished={load} onStarted={onSelect} />}
     </div>
   );
 }

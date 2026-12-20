@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Button from '@atlaskit/button/new';
 import Heading from '@atlaskit/heading';
 import Lozenge from '@atlaskit/lozenge';
+import { ModalTransition } from '@atlaskit/modal-dialog';
 import ProgressBar from '@atlaskit/progress-bar';
 import SectionMessage from '@atlaskit/section-message';
 import { cancelRun, getRun, getRunReport, type ProblemGroup, type RunReport, type RunSummary } from '../api';
@@ -9,33 +10,41 @@ import { describeError } from '../imports/messages';
 import { ErrorMessage } from '../ui/ErrorMessage';
 import { CellsTable, type CellFilter } from './CellsTable';
 import { fetchCells, planCsv } from './plan-csv';
-import { cellLook, isActive, kindName, runFailure, runLook, statusesOf } from './status';
+import { cellLook, isActive, kindName, runFailure, runLook, statusesOf, timeLeft } from './status';
+import { WriteModal } from './WriteModal';
 
 const POLL_MS = 2_000;
 const ALL: CellFilter = { status: '', code: '' };
 
+const changedCount = (run: RunSummary) => (run.kind === 'ROLLBACK' ? run.counts?.byStatus.ROLLED_BACK : run.counts?.byStatus.APPLIED) ?? 0;
+
+/** One sentence under the totals: what this run did to Jira. */
+function outcome(run: RunSummary): string {
+  const { cells = 0, issuesWithChanges = 0 } = run.counts ?? {};
+  if (run.kind === 'DRY_RUN') return `${cells} cells checked. ${issuesWithChanges} issues would change. Nothing was written to Jira.`;
+  return `${changedCount(run)} values ${run.kind === 'APPLY' ? 'written to' : 'restored in'} ${issuesWithChanges} issues.`;
+}
+
 function Totals({ run }: { run: RunSummary }) {
   if (run.counts === null) return null;
-  const { byStatus, cells, issuesWithChanges } = run.counts;
+  const { byStatus } = run.counts;
   return (
     <div style={{ display: 'grid', gap: 8 }}>
       <dl style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: 0, padding: 0 }}>
-        {statusesOf(byStatus).map((status) => (
+        {statusesOf(byStatus, run.kind).map((status) => (
           <div key={status} style={{ border: '1px solid #DCDFE4', borderRadius: 4, padding: '8px 16px', minWidth: 110 }}>
             <dt>
-              <Lozenge appearance={cellLook(status).look}>{cellLook(status).label}</Lozenge>
+              <Lozenge appearance={cellLook(status, run.kind).look}>{cellLook(status, run.kind).label}</Lozenge>
             </dt>
             <dd style={{ margin: 0 }}>
               <strong style={{ fontSize: 24, lineHeight: '32px' }}>{byStatus[status] ?? 0}</strong>
               <br />
-              <small>{cellLook(status).help}</small>
+              <small>{cellLook(status, run.kind).help}</small>
             </dd>
           </div>
         ))}
       </dl>
-      <p style={{ margin: 0 }}>
-        {cells} cells checked. {issuesWithChanges} issues would change. Nothing was written to Jira.
-      </p>
+      <p style={{ margin: 0 }}>{outcome(run)}</p>
     </div>
   );
 }
@@ -44,7 +53,7 @@ function Problem({ group, targets, onShow }: { group: ProblemGroup; targets: Run
   return (
     <li style={{ display: 'grid', gap: 4, padding: '12px 0', borderTop: '1px solid #DCDFE4' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-        <Lozenge appearance={cellLook(group.status).look}>{`${group.count} × ${group.code}`}</Lozenge>
+        <Lozenge appearance={cellLook(group.status, '').look}>{`${group.count} × ${group.code}`}</Lozenge>
         <Button appearance="subtle" spacing="compact" onClick={onShow}>
           Show these cells
         </Button>
@@ -75,7 +84,8 @@ function PlanDownload({ report }: { report: RunReport }) {
     },
     [file],
   );
-  const name = `salvage-plan-${report.run.id.slice(0, 8)}.csv`;
+  const dryRun = report.run.kind === 'DRY_RUN';
+  const name = `salvage-${dryRun ? 'plan' : report.run.kind.toLowerCase()}-${report.run.id.slice(0, 8)}.csv`;
   const onPrepare = async () => {
     setErrors([]);
     setProgress(0);
@@ -96,7 +106,7 @@ function PlanDownload({ report }: { report: RunReport }) {
     <div style={{ display: 'grid', gap: 8 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
         <Button isLoading={progress !== null} onClick={() => void onPrepare()}>
-          Download plan CSV
+          {dryRun ? 'Download plan CSV' : 'Download results CSV'}
         </Button>
         <span role="status">
           {progress !== null && `${progress} of ${report.run.counts?.cells ?? '?'} cells…`}
@@ -108,18 +118,20 @@ function PlanDownload({ report }: { report: RunReport }) {
           )}
         </span>
       </div>
-      <ErrorMessage title="Plan not downloaded" lines={errors} />
+      <ErrorMessage title="File not downloaded" lines={errors} />
     </div>
   );
 }
 
 /** One run: live progress, then totals, problems by cause and the cells. */
-export function RunDetail({ runId, jobName, onFinished }: { runId: string; jobName: string | null; onFinished: () => void }) {
+export function RunDetail(props: { runId: string; jobName: string | null; onFinished: () => void; onStarted: (runId: string) => void }) {
+  const { runId, jobName, onFinished } = props;
   const [run, setRun] = useState<RunSummary | null>(null);
   const [report, setReport] = useState<RunReport | null>(null);
   const [filter, setFilter] = useState<CellFilter>(ALL);
   const [errors, setErrors] = useState<string[]>([]);
   const [cancelling, setCancelling] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -141,7 +153,8 @@ export function RunDetail({ runId, jobName, onFinished }: { runId: string; jobNa
           return;
         }
         if (seenActive) onFinished();
-        if (next.status !== 'DONE') return;
+        // A stopped dry run has no totals. A stopped apply or rollback does, because it may have changed issues.
+        if (next.status !== 'DONE' && next.kind === 'DRY_RUN') return;
         const full = await getRunReport(runId);
         if (active) setReport(full);
       } catch (error) {
@@ -162,6 +175,7 @@ export function RunDetail({ runId, jobName, onFinished }: { runId: string; jobNa
     try {
       setRun(await cancelRun(runId));
       onFinished();
+      if (run !== null && run.kind !== 'DRY_RUN') setReport(await getRunReport(runId));
     } catch (error) {
       setErrors(describeError(error));
     } finally {
@@ -171,6 +185,11 @@ export function RunDetail({ runId, jobName, onFinished }: { runId: string; jobNa
 
   if (run === null) return errors.length === 0 ? <p role="status">Loading the run…</p> : <ErrorMessage title="Run not loaded" lines={errors} />;
   const active = isActive(run.status);
+  const dryRun = run.kind === 'DRY_RUN';
+  const done = run.rowCount === 0 ? 0 : run.cursorRow / run.rowCount;
+  const { OK = 0, APPLIED = 0 } = run.counts?.byStatus ?? {};
+  const canApply = dryRun && run.status === 'DONE' && OK > 0;
+  const canRollBack = run.kind === 'APPLY' && !active && OK + APPLIED > 0;
   return (
     <section style={{ display: 'grid', gap: 20 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
@@ -180,9 +199,11 @@ export function RunDetail({ runId, jobName, onFinished }: { runId: string; jobNa
       <ErrorMessage title="Connection problem" lines={errors} />
       {active && (
         <div style={{ display: 'grid', gap: 8 }}>
-          <ProgressBar ariaLabel="Rows checked" value={run.rowCount === 0 ? 0 : run.cursorRow / run.rowCount} isIndeterminate={run.status === 'QUEUED'} />
+          <ProgressBar ariaLabel={dryRun ? 'Rows checked' : 'Rows done'} value={done} isIndeterminate={run.status === 'QUEUED'} />
           <span role="status">
-            {run.status === 'QUEUED' ? 'Waiting to start…' : `${run.cursorRow} of ${run.rowCount} rows checked`}
+            {run.status === 'QUEUED'
+              ? 'Waiting to start…'
+              : [`${run.cursorRow} of ${run.rowCount} rows ${dryRun ? 'checked' : 'done'}`, timeLeft(run.startedAt, done, Date.now())].filter((t) => t !== '').join(', ')}
           </span>
           <div>
             <Button isLoading={cancelling} onClick={() => void onCancel()}>
@@ -193,17 +214,33 @@ export function RunDetail({ runId, jobName, onFinished }: { runId: string; jobNa
       )}
       {run.status === 'FAILED' && (
         <SectionMessage appearance="error" title="This run failed">
-          <p>{runFailure(run.errorCode)} Nothing was written to Jira.</p>
+          <p>
+            {runFailure(run.errorCode, run.kind)} {dryRun && 'Nothing was written to Jira.'}
+          </p>
         </SectionMessage>
       )}
-      {run.status === 'CANCELLED' && <p>Cancelled after {run.cursorRow} rows. Nothing was written to Jira.</p>}
+      {run.status === 'CANCELLED' && (
+        <p>
+          Cancelled after {run.cursorRow} rows. {dryRun ? 'Nothing was written to Jira.' : 'Changes made before that stay in Jira.'}
+        </p>
+      )}
       <Totals run={run} />
+      {(canApply || canRollBack) && (
+        <div>
+          <Button appearance={canApply ? 'primary' : 'warning'} onClick={() => setConfirming(true)}>
+            {canApply ? 'Apply to Jira…' : 'Roll back…'}
+          </Button>
+        </div>
+      )}
+      <ModalTransition>
+        {confirming && <WriteModal kind={canApply ? 'APPLY' : 'ROLLBACK'} run={run} onStarted={props.onStarted} onClose={() => setConfirming(false)} />}
+      </ModalTransition>
       {run.status === 'DONE' && report === null && errors.length === 0 && <p role="status">Loading the report…</p>}
       {report !== null && (
         <>
           <PlanDownload report={report} />
           <section style={{ display: 'grid', gap: 8 }}>
-            <Heading size="small">Problems to fix</Heading>
+            <Heading size="small">{dryRun ? 'Problems to fix' : 'Values left alone'}</Heading>
             {report.problems.length === 0 ? (
               <p>No problems found.</p>
             ) : (

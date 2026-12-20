@@ -3,6 +3,7 @@ import type {
   AdminEmailData,
   AppendRowsData,
   ApproveMappingData,
+  AuditData,
   CreateJobData,
   DeleteJobData,
   ErrorDetail,
@@ -116,6 +117,10 @@ export const approveMapping = (jobId: string, hash: string): Promise<ApproveMapp
   call<ApproveMappingData>('approveMapping', { jobId, hash });
 
 export const startDryRun = (jobId: string): Promise<StartRunData> => call<StartRunData>('startRun', { jobId, kind: 'DRY_RUN' });
+/** Only called from a confirm dialog. `confirmed` is its checkbox; the server refuses without it. */
+export const startWrite = (kind: 'APPLY' | 'ROLLBACK', jobId: string, parentRunId: string, confirmed: boolean): Promise<StartRunData> =>
+  call<StartRunData>('startRun', { kind, jobId, parentRunId, confirmed });
+export const listAudit = (after: AuditData['next'], limit: number): Promise<AuditData> => call<AuditData>('listAudit', { after, limit });
 export const listRuns = (): Promise<RunSummary[]> => call<RunSummary[]>('listRuns');
 export const getRun = (runId: string): Promise<RunSummary> => call<RunSummary>('getRun', { runId });
 export const getRunReport = (runId: string): Promise<RunReport> => call<RunReport>('getRunReport', { runId });

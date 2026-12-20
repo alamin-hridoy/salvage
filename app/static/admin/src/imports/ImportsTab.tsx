@@ -60,8 +60,9 @@ function DeleteModal({ job, onClose, onDeleted }: { job: JobSummary; onClose: ()
       </ModalHeader>
       <ModalBody>
         <p>
-          This removes the {job.rowCount} uploaded rows, both lookup maps, the mapping and all dry-run results from Salvage. Jira issues
-          are not changed. The audit log keeps one line with the counts and the file hash.
+          This removes the {job.rowCount} uploaded rows, both lookup maps, the mapping and all runs from Salvage. Jira issues are not
+          changed. <strong>The saved old values go too, so an import you already applied can no longer be rolled back.</strong> The audit
+          log keeps one line with the counts and the file hash.
         </p>
         <ErrorMessage title="Not deleted" lines={errors} />
       </ModalBody>

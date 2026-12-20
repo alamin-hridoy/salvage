@@ -3,6 +3,7 @@ import Button from '@atlaskit/button/new';
 import Heading from '@atlaskit/heading';
 import Tabs, { Tab, TabList, TabPanel } from '@atlaskit/tabs';
 import { ApiError, listJobs, ping, type JobSummary, type PingData } from './api';
+import { AuditTab } from './audit/AuditTab';
 import { ImportsTab } from './imports/ImportsTab';
 import { RunsTab } from './runs/RunsTab';
 
@@ -100,12 +101,16 @@ export function App() {
             <TabList>
               <Tab>Imports</Tab>
               <Tab>Runs</Tab>
+              <Tab>Audit</Tab>
             </TabList>
             <TabPanel>
               <ImportsTab jobs={phase.jobs} reload={reload} onRunStarted={onRunStarted} />
             </TabPanel>
             <TabPanel>
               <RunsTab selectedId={runId} onSelect={setRunId} />
+            </TabPanel>
+            <TabPanel>
+              <AuditTab />
             </TabPanel>
           </Tabs>
           <Diagnostics />
