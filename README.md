@@ -2,6 +2,8 @@
 
 **Salvage brings back the data a retired Jira Data Center app left behind, and puts it into Jira Cloud.** It's a Forge app for Jira administrators and migration consultants.
 
+**[Watch the demo](https://youtu.be/JheKnECn_2s)** (3 minutes)
+
 ## The problem
 When a site moves from Jira Data Center to Cloud, the migration assistant moves an app's data only if the app's vendor built a path for it. If the app has no Cloud version, its data stays in the old database: risk ratings, owners, review dates, links between issues.
 

@@ -12,10 +12,17 @@ Update at the end of every milestone. Newest entry first.
 | M5 Rovo agent (MCP cut, ADR-008) | done, proven in Rovo Chat | 2026-12-20 | branch m5-agent, deployed to development (5.1.0); check = 06-TEST-PLAN §3 step 7 |
 | M6 DC export recipes | built, not run on a real Jira Data Center | 2026-12-20 | branch m6-recipes, deployed to development; PostgreSQL and MySQL only (ADR-008) |
 | M7 Hardening (Marketplace cut, ADR-008) | done, in production | 2026-12-20 | development 6.2.0, production 3.1.0; not tested without Rovo or as a non-admin |
-| M8 Demo + submission | video recorded, publishing and submission open | 2026-12-20 | README, PRIVACY, 09-VIDEO-SHOT-LIST, 10-DEVPOST |
+| M8 Demo + submission | done, submitted to Codegeist | 2026-12-21 | README, PRIVACY, 09-VIDEO-SHOT-LIST, 10-DEVPOST |
 
 ## Log
 <!-- YYYY-MM-DD — milestone — what changed, what was cut, risks, verified facts moved in FORGE-NOTES -->
+- 2026-12-21 — submission — **Submitted to Codegeist 2026**, in Apps for Software Teams, with the bonus prize Best Agents. It can be edited on Devpost until Dec 23, 02:00 Dhaka time.
+  - **Repository:** public, and checked without a login: the pages open and a fresh clone works.
+  - **Video:** public on YouTube, 2:55 (https://youtu.be/JheKnECn_2s). The link is in the README and the Devpost text.
+  - **Rules:** read again on Dec 21. New for us: a write-up for the bonus prize, now in 10-DEVPOST.
+  - **Devpost limit:** "Try it out" links can have 255 characters, and the installation link is longer. That field gets the README's install section; the full link is in the testing instructions.
+  - **Until Feb 3, 2027:** keep production deployed and the installation link working. Open the link again after every production deploy.
+  - **Not tested:** a site without Rovo, a non-admin user, whether Jira sends no emails during an apply (V11), and the recipes on a real Data Center.
 - 2026-12-20 — production 3.1.0, installation link and video — **The README's full run works on the production version**, installed fresh on the demo site.
   - **Production run, without Rovo Chat:** ready 19 seconds after the first opening, storage setup included. 145, 11, 1, 16, 2 in the dry run, 145 written, then 144 restored and 1 drift. Read back from Jira: only the score changed by hand differs from the start.
   - **Installation link:** created, and in the README and the Devpost text. Its page shows the right permissions and contacts. Tested on the demo site after removing both versions, because the link refuses a site that already has the app (V54): it installed production 3.0.0 in about a minute. Development isn't installed there any more.

@@ -3,10 +3,10 @@
 Copy each part into the matching Devpost field.
 
 **Check these before you paste:**
-- [ ] The rules page says nothing new (codegeist2026.devpost.com/rules).
-- [ ] The numbers match what you saw on the demo site.
-- [ ] `<VIDEO LINK>` is filled in, and the repository is public.
-- [ ] You clicked **Submit**. A draft doesn't count.
+- [x] The rules page says nothing new (codegeist2026.devpost.com/rules). Checked on Dec 21; it asks for a bonus write-up, which is below.
+- [x] The numbers match what you saw on the demo site.
+- [x] The video link is filled in, and the repository is public.
+- [x] You clicked **Submit**. A draft doesn't count. Submitted on Dec 21.
 
 ## Project name
 Salvage
@@ -79,10 +79,29 @@ Forge, Rovo, Jira Cloud REST API, Forge SQL, TypeScript, React, Atlaskit, Node.j
 ## How it meets the technology requirement
 Salvage is a Forge app that integrates with Jira Cloud and Rovo. Its manifest uses the modules `jira:adminPage`, `rovo:agent`, `action`, `consumer`, `trigger`, `scheduledTrigger` and `sql`. It reads and updates issues through the Jira Cloud REST API v3. The Forge CLI reports it as eligible for Runs on Atlassian. The project was started in December 2026.
 
+## Bonus write-up: Best Agents
+Salvage includes a Rovo agent, the **Salvage Assistant** (`rovo:agent`), with eight actions. It does the slow part of a data import and leaves every decision about Jira to a person.
+
+**What it does in Rovo Chat**
+- Reads the uploaded file's profile and the site's Jira fields and options, then drafts a complete mapping. It spots old values that don't exist in Cloud, such as "Critical", and suggests a match.
+- Starts a dry run once a person has approved the mapping.
+- Explains why rows failed, and how to fix each kind of problem.
+- Writes the read-only SQL to export data from the old Data Center database.
+
+**Why it's safe to use on a real Jira**
+- Six actions only read, one saves a draft and one starts a dry run, which doesn't change Jira. There is no action to approve a mapping, apply it or roll it back.
+- The agent's code has no path to the part of Salvage that writes to issues. A test fails if someone adds one.
+- Every action first checks that the person asking is a Jira administrator.
+- An uploaded file can contain text that tries to give the agent orders. I tested that with a hostile file on a live Jira site, and the agent ignored the order.
+- The agent can still suggest a poor match, so the approval dialog lists every value it translated before anything runs.
+
+The admin page and the agent share the same code, so both follow the same rules. Without Rovo, the admin page still does the whole job.
+
 ## Links
 - Installation: https://developer.atlassian.com/console/install/68b2613d-22de-4f98-909e-d1cb2be9debb?signature=AYABeCrzVfllI9WvEZmqW5RCZiwAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBQfXg1d%2FeK1ZR2hNBHn2qIAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDF1IZhIqLPO1UW6C5QIBEIA77rN7tUJrJ9vOQ7K%2Fq97qeUCerMoaSTtDa7bStINErQDmrzt3E%2FVxcjvmV%2FhFbxyaEz%2FrHI9wFXnMjCgAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgENcxGqnt%2FeYJ2XgxYe3NHuAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMBgblo5hZvVkNLZ1eAgEQgDtqYAppa2LlQoRGh1Qs2vQ9BbHcpW2hlchHOtef4lOUpIsQacv4yrOxL29Xe8JigyrgR%2BEb4cUWxutmdwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAWi7n6KbaZZN9l8gzSw9U4YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAz9gx65aSgNnj%2FAXDACARCAOwkMhgJ%2BNxBOeuhruQgoepjy97sx1y1h%2Ff2BdFBLIaIGVF%2FAVJk5dKc51CcLJ7VfJDTmOZld8waC8JEPAgAAAAAMAAAQAAAAAAAAAAAAAAAAABKbFd0jq4Qr6jqfcVnajpD%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADKRFz95fSFwPJTeVfQ1SmBpx7tdqe4oen2CZn7w9baM60ngLbVPCfLNUlf4LlTsKMdu1Dr2vLy%2FyDrzOBzIKlqsIYo%3D&product=jira
+- For the "Try it out" field, which takes 255 characters at most: https://github.com/alamin-hridoy/salvage#install
 - Code: https://github.com/alamin-hridoy/salvage
-- Video: `<VIDEO LINK>`
+- Video: https://youtu.be/JheKnECn_2s
 
 ## Setup instructions for judges
 You need a Jira Cloud test site where you're an administrator. Rovo is optional; without it, everything except the agent works.
@@ -92,6 +111,7 @@ You need a Jira Cloud test site where you're an administrator. Rovo is optional;
 3. **Quick look, no setup:** click **Load demo data** on the Imports tab and open the Data tab. On the Recipes tab, enter a field name and a project key to see the export SQL.
 4. **Full run:** the demo data belongs to two demo projects. Create them with the seed script from the repository (Node 22.18 or later):
    ```
+   git clone https://github.com/alamin-hridoy/salvage.git && cd salvage
    JIRA_BASE_URL=https://your-site.atlassian.net JIRA_EMAIL=you@example.com JIRA_API_TOKEN=… node scripts/seed-demo.ts
    ```
 5. Open the **Mapping** tab of the import. Click **Suggest mapping**. If `score` stays empty because your site has other score fields, choose **Risk score** for it. Click **Map "Critical"** and choose **Severe**. Click **Save draft**, **Approve mapping…** and **Approve mapping**.
