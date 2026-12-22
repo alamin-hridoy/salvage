@@ -107,7 +107,7 @@ The admin page and the agent share the same code, so both follow the same rules.
 You need a Jira Cloud test site where you're an administrator. Rovo is optional; without it, everything except the agent works.
 
 1. Open the installation link and install Salvage on your site.
-2. Go to **Jira settings > Apps > Salvage**. The first time, setting up the storage can take up to a minute.
+2. In Jira, open **Settings (the gear) > Marketplace apps**, then click **Salvage** in the sidebar. (**Jira apps** in the same menu is Jira's own settings.) The first time, setting up the storage can take up to a minute.
 3. **Quick look, no setup:** click **Load demo data** on the Imports tab and open the Data tab. On the Recipes tab, enter a field name and a project key to see the export SQL.
 4. **Full run:** the demo data belongs to two demo projects. Create them with the seed script from the repository (Node 22.18 or later):
    ```

@@ -16,6 +16,15 @@ Update at the end of every milestone. Newest entry first.
 
 ## Log
 <!-- YYYY-MM-DD — milestone — what changed, what was cut, risks, verified facts moved in FORGE-NOTES -->
+- 2026-12-22 — judge test without Rovo — **The README's full run works on a new site without Rovo**, installed from the installation link the way a judge would (V56).
+  - **Site:** a new free Cloud Developer Bundle site with no Rovo button. Its name stays out of the repository, like the demo site's.
+  - **Install and first load:** the installation link installed production 3.1.0 without problems. The admin page was ready about 10 seconds after the first opening, storage setup included.
+  - **Quick look:** Load demo data gave 35 rows and both maps, with the expected column profile. The Recipes tab wrote the PostgreSQL SQL.
+  - **Full run:** the seed script, then Suggest mapping (it chose Risk score by itself on this new site) and Critical → Severe. Dry run: 145, 11, 1, 16, 2. Apply: 145 written to 31 issues, 0 drift, 0 failed. ACME-4 read Severe. After a manual change of ACME-3's score, the rollback restored 144 and kept 1 as drift. Read back from Jira: everything is at the start values, except the score changed by hand.
+  - **Logs:** no errors or warnings, and no cell values, names or emails.
+  - **Instructions corrected:** the gear menu has **Jira apps** (Jira's own settings) and **Marketplace apps** (where Salvage is). README and Devpost text now name Marketplace apps (V57). The agent's reply text in `core/rovo/replies.ts` still says "Jira settings > Apps > Salvage". Changing it needs a production deploy, so it stays as it is during the judging.
+  - **Seen, not a Salvage bug:** on the test laptop, a container that restarted every few seconds made Chrome drop requests (`ERR_NETWORK_CHANGED`). When the first request of the page was dropped, the page showed "Something went wrong", and Try again fixed it. Possible later improvement: retry a read once after a network error.
+  - **Still not tested:** a non-admin user, whether Jira sends no emails during an apply (V11), and the recipes on a real Data Center.
 - 2026-12-21 — submission — **Submitted to Codegeist 2026**, in Apps for Software Teams, with the bonus prize Best Agents. It can be edited on Devpost until Dec 23, 02:00 Dhaka time.
   - **Repository:** public, and checked without a login: the pages open and a fresh clone works.
   - **Video:** public on YouTube, 2:55 (https://youtu.be/JheKnECn_2s). The link is in the README and the Devpost text.
